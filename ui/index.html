@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 额度</title>
+  <style>
+    :root {
+      --bg: rgba(13, 16, 24, 0.62);
+      --surface: rgba(24, 28, 40, 0.66);
+      --border: rgba(255, 255, 255, 0.14);
+      --divider: rgba(255, 255, 255, 0.1);
+      --text: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --track: rgba(255, 255, 255, 0.16);
+      --pill-bg: rgba(255, 255, 255, 0.12);
+      --pill-text: #e2e8f0;
+      --btn-hover: rgba(255, 255, 255, 0.1);
+      --btn-active: rgba(96, 165, 250, 0.22);
+      --btn-active-fg: #60a5fa;
+      --close-hover: rgba(244, 63, 94, 0.22);
+      --close-hover-fg: #fb7185;
+      --warn-text: #fbbf24;
+      --danger-text: #fb7185;
+      --bar-high: linear-gradient(90deg, #34d399, #10b981);
+      --bar-mid: linear-gradient(90deg, #fbbf24, #f59e0b);
+      --bar-low: linear-gradient(90deg, #fb7185, #f43f5e);
+      --err-bg: rgba(244, 63, 94, 0.12);
+      --err-border: rgba(244, 63, 94, 0.26);
+      --err-text: #fda4af;
+      --shimmer-a: rgba(255, 255, 255, 0.05);
+      --shimmer-b: rgba(255, 255, 255, 0.12);
+      --shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 4px 14px rgba(0, 0, 0, 0.14);
+    }
+
+    html[data-theme="light"] {
+      --bg: rgba(244, 246, 251, 0.64);
+      --surface: rgba(255, 255, 255, 0.78);
+      --border: rgba(15, 23, 42, 0.085);
+      --divider: rgba(15, 23, 42, 0.08);
+      --text: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #526074;
+      --track: rgba(15, 23, 42, 0.1);
+      --pill-bg: rgba(15, 23, 42, 0.065);
+      --pill-text: #334155;
+      --btn-hover: rgba(15, 23, 42, 0.075);
+      --btn-active: rgba(37, 99, 235, 0.14);
+      --btn-active-fg: #2563eb;
+      --close-hover: rgba(244, 63, 94, 0.14);
+      --close-hover-fg: #e11d48;
+      --warn-text: #d97706;
+      --danger-text: #e11d48;
+      --bar-high: linear-gradient(90deg, #10b981, #059669);
+      --bar-mid: linear-gradient(90deg, #f59e0b, #d97706);
+      --bar-low: linear-gradient(90deg, #f43f5e, #e11d48);
+      --err-bg: rgba(244, 63, 94, 0.09);
+      --err-border: rgba(244, 63, 94, 0.22);
+      --err-text: #be123c;
+      --shimmer-a: rgba(15, 23, 42, 0.045);
+      --shimmer-b: rgba(15, 23, 42, 0.1);
+      --shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 2px 8px rgba(15, 23, 42, 0.055);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+    }
+
+    body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+      font-size: 13px;
+      line-height: 1.3;
+      overflow: hidden;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+
+    #app {
+      padding: 8px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .header {
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .drag-area {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      cursor: grab;
+      min-width: 0;
+      touch-action: none;
+    }
+
+    .drag-area.dragging {
+      cursor: grabbing;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #10b981;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14);
+      flex-shrink: 0;
+      transition: background 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .status-dot.loading {
+      background: #60a5fa;
+      box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.18);
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+
+    .status-dot.warn {
+      background: #f59e0b;
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+
+    .title {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .updated {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-left: 1px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 26px;
+      height: 26px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--btn-hover);
+      color: var(--text);
+    }
+
+    .icon-btn.active {
+      background: var(--btn-active);
+      color: var(--btn-active-fg);
+    }
+
+    .icon-btn.close:hover {
+      background: var(--close-hover);
+      color: var(--close-hover-fg);
+    }
+
+    .icon-btn svg {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      pointer-events: none;
+    }
+
+    .icon-btn.spinning svg {
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .cards {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 13px;
+      box-shadow: var(--shadow);
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .card-brand {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.005em;
+      color: var(--text);
+    }
+
+    .badge {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--pill-bg);
+      color: var(--pill-text);
+      line-height: 1.3;
+    }
+
+    .group-block + .group-block {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--divider);
+    }
+
+    .group-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+      letter-spacing: 0.01em;
+    }
+
+    .rows {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .quota-row {
+      display: grid;
+      grid-template-columns: 28px 1fr 38px 50px;
+      align-items: center;
+      gap: 8px;
+      height: 20px;
+    }
+
+    .win-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 18px;
+      padding: 0 4px;
+      border-radius: 5px;
+      background: var(--pill-bg);
+      color: var(--pill-text);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--track);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      width: 0%;
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .bar-fill.high {
+      background: var(--bar-high);
+    }
+
+    .bar-fill.mid {
+      background: var(--bar-mid);
+    }
+
+    .bar-fill.low {
+      background: var(--bar-low);
+    }
+
+    .pct {
+      font-size: 12.5px;
+      font-weight: 650;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .pct.mid { color: var(--warn-text); }
+    .pct.low { color: var(--danger-text); }
+
+    .reset {
+      font-size: 11px;
+      text-align: right;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .err-banner {
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: var(--err-bg);
+      border: 1px solid var(--err-border);
+      color: var(--err-text);
+      font-size: 11.5px;
+      line-height: 1.35;
+    }
+
+    .skeleton-line {
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--shimmer-a) 25%, var(--shimmer-b) 50%, var(--shimmer-a) 75%);
+      background-size: 220% 100%;
+      animation: shimmer 1.25s linear infinite;
+    }
+
+    .skeleton-row {
+      display: grid;
+      grid-template-columns: 28px 1fr 34px;
+      gap: 8px;
+      align-items: center;
+      height: 20px;
+    }
+
+    @keyframes shimmer {
+      from { background-position: 200% 0; }
+      to { background-position: -200% 0; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="header">
+      <div id="drag-area" class="drag-area" title="按住拖动位置">
+        <span id="status-dot" class="status-dot loading"></span>
+        <span class="title">AI 额度</span>
+        <span id="updated-text" class="updated">加载中</span>
+      </div>
+      <div class="header-actions">
+        <button id="btn-refresh" class="icon-btn" type="button" title="立即刷新">
+          <svg viewBox="0 0 24 24">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <path d="M21 3v6h-6" />
+          </svg>
+        </button>
+        <button id="btn-pin" class="icon-btn active" type="button" title="切换窗口置顶">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 17v5" />
+            <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+          </svg>
+        </button>
+        <button id="btn-theme" class="icon-btn" type="button" title="切换深浅色主题">
+          <svg id="theme-icon" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+        </button>
+        <button id="btn-min" class="icon-btn" type="button" title="最小化">
+          <svg viewBox="0 0 24 24">
+            <path d="M5 12h14" />
+          </svg>
+        </button>
+        <button id="btn-close" class="icon-btn close" type="button" title="关闭">
+          <svg viewBox="0 0 24 24">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="cards" class="cards"></div>
+  </div>
+
+  <script>
+    const SUN_SVG = '<circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />';
+    const MOON_SVG = '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />';
+
+    let currentData = null;
+    let currentTheme = "dark";
+    let currentOnTop = true;
+    let isRefreshing = false;
+    let refreshMinutes = 5;
+    let refreshTimer = null;
+    let lastFittedHeight = 0;
+    let fitTimer = null;
+
+    function syncHeight() {
+      if (fitTimer) clearTimeout(fitTimer);
+      fitTimer = setTimeout(() => {
+        const appEl = document.getElementById("app");
+        if (!appEl) return;
+        const h = Math.ceil(appEl.scrollHeight);
+        if (h > 0 && Math.abs(h - lastFittedHeight) >= 2) {
+          lastFittedHeight = h;
+          fetch("/api/fit", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ height: h }),
+          }).catch(() => {});
+        }
+      }, 40);
+    }
+
+    function apiPost(path) {
+      return fetch(path, { method: "POST" }).then(r => r.json());
+    }
+
+    function toneClass(pct) {
+      if (pct <= 20) return "low";
+      if (pct <= 50) return "mid";
+      return "high";
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatCountdown(resetAt) {
+      if (!resetAt) return "—";
+      const diff = resetAt - Math.floor(Date.now() / 1000);
+      if (diff <= 0) return "即将重置";
+      const d = Math.floor(diff / 86400);
+      const h = Math.floor((diff % 86400) / 3600);
+      const m = Math.floor((diff % 3600) / 60);
+      if (d > 0) return `${d}d ${h}h`;
+      if (h > 0) return `${h}h ${String(m).padStart(2, "0")}m`;
+      return `${Math.max(1, m)}m`;
+    }
+
+    function formatResetTooltip(resetAt) {
+      if (!resetAt) return "";
+      const dt = new Date(resetAt * 1000);
+      const now = new Date();
+      const hh = String(dt.getHours()).padStart(2, "0");
+      const mm = String(dt.getMinutes()).padStart(2, "0");
+      const sameDay = dt.getFullYear() === now.getFullYear() &&
+        dt.getMonth() === now.getMonth() &&
+        dt.getDate() === now.getDate();
+      if (sameDay) return `今日 ${hh}:${mm} 重置`;
+      return `${dt.getMonth() + 1}/${dt.getDate()} ${hh}:${mm} 重置`;
+    }
+
+    function formatUpdated(ts) {
+      if (!ts) return "未更新";
+      const diff = Math.max(0, Math.floor(Date.now() / 1000) - ts);
+      if (diff < 60) return "刚刚";
+      if (diff < 3600) return `${Math.floor(diff / 60)}m 前`;
+      return `${Math.floor(diff / 3600)}h 前`;
+    }
+
+    function applyTheme(theme) {
+      currentTheme = theme === "light" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", currentTheme);
+      document.getElementById("theme-icon").innerHTML = currentTheme === "dark" ? SUN_SVG : MOON_SVG;
+    }
+
+    function applyPin(onTop) {
+      currentOnTop = Boolean(onTop);
+      document.getElementById("btn-pin").classList.toggle("active", currentOnTop);
+    }
+
+    function updateStatusDot() {
+      const dot = document.getElementById("status-dot");
+      if (isRefreshing) {
+        dot.className = "status-dot loading";
+        return;
+      }
+      const hasErr = currentData && Array.isArray(currentData.providers) &&
+        currentData.providers.some(p => Boolean(p.error));
+      dot.className = hasErr ? "status-dot warn" : "status-dot";
+    }
+
+    function renderSkeleton() {
+      const placeholders = [
+        { name: "Codex", color: "#10B981", groups: 1 },
+        { name: "反重力", color: "#60A5FA", groups: 2 },
+        { name: "智谱", color: "#818CF8", groups: 1 },
+      ];
+      const html = placeholders.map(p => {
+        const blocks = Array.from({ length: p.groups }).map((_, idx) => `
+          <div class="group-block">
+            ${p.groups > 1 ? `<div class="group-label">${idx === 0 ? "Gemini" : "Claude / GPT"}</div>` : ""}
+            <div class="rows">
+              <div class="skeleton-row">
+                <div class="skeleton-line"></div>
+                <div class="skeleton-line"></div>
+                <div class="skeleton-line"></div>
+              </div>
+              <div class="skeleton-row">
+                <div class="skeleton-line"></div>
+                <div class="skeleton-line"></div>
+                <div class="skeleton-line"></div>
+              </div>
+            </div>
+          </div>
+        `).join("");
+        return `
+          <div class="card">
+            <div class="card-header">
+              <div class="card-brand">
+                <span class="brand-dot" style="background:${p.color}"></span>
+                <span class="card-title">${p.name}</span>
+              </div>
+            </div>
+            ${blocks}
+          </div>
+        `;
+      }).join("");
+      document.getElementById("cards").innerHTML = html;
+      syncHeight();
+    }
+
+    function renderData(data) {
+      if (!data || !Array.isArray(data.providers) || data.providers.length === 0) {
+        renderSkeleton();
+        return;
+      }
+      currentData = data;
+      document.getElementById("updated-text").textContent = formatUpdated(data.fetched_at);
+
+      const html = data.providers.map(p => {
+        const badgeHtml = p.badge ? `<span class="badge">${escapeHtml(p.badge)}</span>` : "";
+        let bodyHtml = "";
+        if (p.error) {
+          bodyHtml = `<div class="err-banner">${escapeHtml(p.error)}</div>`;
+        } else {
+          bodyHtml = (p.groups || []).map(g => {
+            const labelHtml = g.label ? `<div class="group-label">${escapeHtml(g.label)}</div>` : "";
+            const rowsHtml = (g.windows || []).map(w => {
+              const pct = Math.max(0, Math.min(100, Number(w.remaining_pct ?? 0)));
+              const tone = toneClass(pct);
+              const tip = formatResetTooltip(w.reset_at);
+              return `
+                <div class="quota-row" title="${escapeHtml(tip)}">
+                  <span class="win-pill">${escapeHtml(w.label)}</span>
+                  <div class="bar-track">
+                    <div class="bar-fill ${tone}" style="width:${pct}%"></div>
+                  </div>
+                  <span class="pct ${tone === "high" ? "" : tone}">${pct}%</span>
+                  <span class="reset">${escapeHtml(formatCountdown(w.reset_at))}</span>
+                </div>
+              `;
+            }).join("");
+            return `<div class="group-block">${labelHtml}<div class="rows">${rowsHtml}</div></div>`;
+          }).join("");
+        }
+
+        return `
+          <div class="card">
+            <div class="card-header">
+              <div class="card-brand">
+                <span class="brand-dot" style="background:${escapeHtml(p.accent || "#94A3B8")}"></span>
+                <span class="card-title">${escapeHtml(p.name)}</span>
+              </div>
+              ${badgeHtml}
+            </div>
+            ${bodyHtml}
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("cards").innerHTML = html;
+      updateStatusDot();
+      syncHeight();
+    }
+
+    async function doRefresh() {
+      if (isRefreshing) return;
+      isRefreshing = true;
+      document.getElementById("btn-refresh").classList.add("spinning");
+      updateStatusDot();
+      try {
+        const data = await apiPost("/api/refresh");
+        if (data && !data.busy && !data.error) {
+          renderData(data);
+        }
+      } catch (err) {
+        if (!currentData) {
+          document.getElementById("updated-text").textContent = "刷新失败";
+        }
+      } finally {
+        isRefreshing = false;
+        document.getElementById("btn-refresh").classList.remove("spinning");
+        updateStatusDot();
+      }
+    }
+
+    function scheduleTimers() {
+      if (refreshTimer) clearInterval(refreshTimer);
+      const ms = Math.max(1, Number(refreshMinutes || 5)) * 60 * 1000;
+      refreshTimer = setInterval(doRefresh, ms);
+      setInterval(() => {
+        if (currentData) {
+          document.getElementById("updated-text").textContent = formatUpdated(currentData.fetched_at);
+          renderData(currentData);
+        }
+      }, 60 * 1000);
+    }
+
+    function bindDrag() {
+      const dragArea = document.getElementById("drag-area");
+      let dragging = false;
+      let moveInFlight = false;
+      let movePending = false;
+      let rafId = null;
+
+      function flushMove() {
+        rafId = null;
+        if (!dragging) return;
+        if (moveInFlight) {
+          movePending = true;
+          return;
+        }
+        moveInFlight = true;
+        movePending = false;
+        fetch("/api/drag/move", { method: "POST" })
+          .catch(() => {})
+          .finally(() => {
+            moveInFlight = false;
+            if (dragging && movePending) {
+              flushMove();
+            }
+          });
+      }
+
+      dragArea.addEventListener("pointerdown", e => {
+        if (e.button !== 0) return;
+        dragging = true;
+        dragArea.classList.add("dragging");
+        try { dragArea.setPointerCapture(e.pointerId); } catch (_) {}
+        fetch("/api/drag/start", { method: "POST" }).catch(() => {});
+      });
+
+      dragArea.addEventListener("pointermove", () => {
+        if (!dragging) return;
+        if (rafId === null) {
+          rafId = requestAnimationFrame(flushMove);
+        }
+      });
+
+      function endDrag(e) {
+        if (!dragging) return;
+        dragging = false;
+        movePending = false;
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        dragArea.classList.remove("dragging");
+        try { dragArea.releasePointerCapture(e.pointerId); } catch (_) {}
+        fetch("/api/drag/end", { method: "POST" }).catch(() => {});
+      }
+
+      dragArea.addEventListener("pointerup", endDrag);
+      dragArea.addEventListener("pointercancel", endDrag);
+    }
+
+    function bindButtons() {
+      document.getElementById("btn-refresh").addEventListener("click", doRefresh);
+
+      document.getElementById("btn-pin").addEventListener("click", () => {
+        applyPin(!currentOnTop);
+        apiPost("/api/pin").then(r => {
+          if (typeof r?.on_top === "boolean") applyPin(r.on_top);
+        }).catch(() => {});
+      });
+
+      document.getElementById("btn-theme").addEventListener("click", () => {
+        applyTheme(currentTheme === "dark" ? "light" : "dark");
+        apiPost("/api/theme").then(r => {
+          if (r?.theme) applyTheme(r.theme);
+        }).catch(() => {});
+      });
+
+      document.getElementById("btn-min").addEventListener("click", () => {
+        apiPost("/api/minimize").catch(() => {});
+      });
+
+      document.getElementById("btn-close").addEventListener("click", () => {
+        apiPost("/api/close").catch(() => {});
+      });
+    }
+
+    async function init() {
+      bindDrag();
+      bindButtons();
+      renderSkeleton();
+      try {
+        const res = await fetch("/api/init");
+        const initPayload = await res.json();
+        const st = initPayload?.state || {};
+        refreshMinutes = st.refresh_minutes || 5;
+        applyTheme(st.theme || "dark");
+        applyPin(st.on_top !== false);
+        if (initPayload?.cache) {
+          renderData(initPayload.cache);
+        }
+      } catch (err) {
+        // Ignore initial load error and still attempt refresh
+      }
+      scheduleTimers();
+      doRefresh();
+    }
+
+    document.addEventListener("DOMContentLoaded", init);
+  </script>
+</body>
+</html>
