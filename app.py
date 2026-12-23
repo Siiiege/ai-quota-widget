@@ -97,6 +97,8 @@ if os.name == "nt":
     user32.ShowWindowAsync.restype = wintypes.BOOL
     user32.IsWindowVisible.argtypes = [wintypes.HWND]
     user32.IsWindowVisible.restype = wintypes.BOOL
+    user32.DestroyIcon.argtypes = [wintypes.HANDLE]
+    user32.DestroyIcon.restype = wintypes.BOOL
     user32.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
     user32.PostMessageW.restype = wintypes.BOOL
     dwmapi.DwmSetWindowAttribute.argtypes = [
@@ -405,7 +407,14 @@ def create_tray_icon_image():
         path.Dispose()
         g.Dispose()
         hicon = bmp.GetHicon()
-        return Icon.FromHandle(hicon)
+        managed_icon = Icon.FromHandle(hicon).Clone()
+        if os.name == "nt":
+            try:
+                user32.DestroyIcon(int(hicon.ToInt64()))
+            except Exception:
+                pass
+        bmp.Dispose()
+        return managed_icon
     except Exception as exc:
         log_error(f"create_tray_icon_image fallback: {exc}")
         return SystemIcons.Application
@@ -419,6 +428,10 @@ def setup_tray_icon(form: Any, ctx: AppContext) -> None:
 
         clr.AddReference("System.Windows.Forms")
         import System.Windows.Forms as WinForms
+
+        if form.InvokeRequired:
+            log_error("setup_tray_icon skipped: called off WinForms STA UI thread")
+            return
 
         def toggle_visibility() -> None:
             try:
@@ -495,7 +508,7 @@ def setup_tray_icon(form: Any, ctx: AppContext) -> None:
         ctx._tray_refs.extend(
             [item_toggle, item_pin, sep, item_quit, on_menu_opening, on_toggle_click, on_pin_click, on_quit_click, on_tray_mouse_click]
         )
-        ctx._tray_ready = True
+        ctx._tray_ready = bool(notify.Visible)
     except Exception as exc:
         log_error(f"setup_tray_icon failed: {exc}")
 
@@ -530,7 +543,7 @@ def make_handler(ctx: AppContext):
                 with ctx.state_lock:
                     st = dict(ctx.state)
                 cache = load_json(CACHE_PATH, None)
-                self._send_json(200, {"state": st, "cache": cache})
+                self._send_json(200, {"state": st, "cache": cache, "tray_ready": bool(ctx._tray_ready)})
                 return
             self._send_json(404, {"error": "not_found"})
 
@@ -685,9 +698,11 @@ def main() -> None:
             with ctx.state_lock:
                 cur_theme = str(ctx.state.get("theme", "dark"))
             apply_glass_backdrop(hwnd, cur_theme)
+        if window.native is not None:
+            setup_tray_icon(window.native, ctx)
 
     def on_shown() -> None:
-        _set_glass_backcolor()
+        # Runs on pywebview's background worker thread: only thread-safe Win32 calls here
         hwnd = _resolve_hwnd()
         ctx.set_hwnd(hwnd)
         if hwnd:
@@ -708,8 +723,6 @@ def main() -> None:
                 phys_h,
                 SWP_NOZORDER | SWP_NOACTIVATE,
             )
-        if window.native is not None:
-            setup_tray_icon(window.native, ctx)
 
     def on_closing() -> None:
         ctx.save_current_position()
