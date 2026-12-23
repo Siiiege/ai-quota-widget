@@ -44,7 +44,7 @@
 | 平台 | 读取方式 | 备注 |
 | --- | --- | --- |
 | **Codex** | `~/.codex/auth.json` | 401 时仅在内存尝试 refresh token（必要时回退 `~/.cc-switch/codex_oauth_auth.json`），不回写原文件 |
-| **反重力（Antigravity）** | `agy --print /usage --output-format json` | 自动查找 `%LOCALAPPDATA%\agy\bin\agy.exe` 或 `PATH` 中的 `agy` |
+| **反重力（Antigravity）** | `agy usage --json` | 自动查找 `%LOCALAPPDATA%\agy\bin\agy.exe` 或 `PATH` 中的 `agy` |
 | **智谱（GLM Coding Plan）** | 按优先级：`config.json` → `ZHIPU_API_KEY` → `BIGMODEL_API_KEY` → `~/.zcode/v2/provider_config.json` | 国际版（Z.ai）可在 `config.json` 中将 `zhipu_usage_url` 设为 `https://api.z.ai/api/monitor/usage/quota/limit` |
 
 ## 可选配置（`config.json`）
@@ -55,6 +55,7 @@
 {
   "providers": ["codex", "antigravity", "zhipu"],
   "refresh_minutes": 5,
+  "antigravity_plan": "",
   "zhipu_api_key": "",
   "zhipu_usage_url": "https://open.bigmodel.cn/api/monitor/usage/quota/limit"
 }

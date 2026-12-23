@@ -223,11 +223,13 @@ def _parse_agy_json(stdout: str) -> dict[str, Any]:
     raise ValueError("could not locate JSON payload in agy output")
 
 
-def fetch_antigravity() -> dict[str, Any]:
+def fetch_antigravity(config: dict[str, Any] | None = None) -> dict[str, Any]:
+    cfg = config or {}
+    cfg_plan = cfg.get("antigravity_plan")
     base: dict[str, Any] = {
         "id": "antigravity",
         "name": "反重力",
-        "badge": "Antigravity",
+        "badge": cfg_plan.strip() if isinstance(cfg_plan, str) and cfg_plan.strip() else "",
         "accent": "#60A5FA",
         "groups": [],
         "error": None,
@@ -249,7 +251,7 @@ def fetch_antigravity() -> dict[str, Any]:
             kwargs["creationflags"] = CREATE_NO_WINDOW
 
         proc = subprocess.run(
-            [agy_path, "--print", "/usage", "--output-format", "json"],
+            [agy_path, "usage", "--json"],
             **kwargs,
         )
         if proc.returncode != 0:
@@ -261,7 +263,15 @@ def fetch_antigravity() -> dict[str, Any]:
             base["error"] = "agy 未返回成功状态"
             return base
 
-        raw_groups = ((payload.get("command") or {}).get("data") or {}).get("groups") or []
+        cmd_data = (payload.get("command") or {}).get("data") or {}
+        if not base["badge"]:
+            for key in ("plan", "tier"):
+                val = cmd_data.get(key)
+                if isinstance(val, str) and val.strip():
+                    base["badge"] = val.strip()
+                    break
+
+        raw_groups = cmd_data.get("groups") or []
         groups_out: list[dict[str, Any]] = []
 
         for g in raw_groups:
@@ -422,7 +432,7 @@ def fetch_all(config: dict[str, Any] | None = None) -> dict[str, Any]:
 
     fetcher_map = {
         "codex": fetch_codex,
-        "antigravity": fetch_antigravity,
+        "antigravity": lambda: fetch_antigravity(cfg),
         "zhipu": lambda: fetch_zhipu(cfg),
     }
     results: dict[str, dict[str, Any]] = {}

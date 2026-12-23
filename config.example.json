@@ -1,6 +1,7 @@
 {
   "providers": ["codex", "antigravity", "zhipu"],
   "refresh_minutes": 5,
+  "antigravity_plan": "",
   "zhipu_api_key": "",
   "zhipu_usage_url": "https://open.bigmodel.cn/api/monitor/usage/quota/limit"
 }
