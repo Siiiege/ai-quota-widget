@@ -64,42 +64,7 @@ SW_MINIMIZE = 6
 SW_RESTORE = 9
 WM_CLOSE = 0x0010
 
-# SetWindowCompositionAttribute constants (always-on Acrylic, persists when unfocused)
-WCA_ACCENT_POLICY = 19
-ACCENT_ENABLE_BLURBEHIND = 3
-ACCENT_ENABLE_ACRYLICBLURBEHIND = 4
-# 0xAABBGGRR format
-ACRYLIC_DARK_COLOR = 0x88201511   # #111520 @ ~53% alpha
-ACRYLIC_LIGHT_COLOR = 0x88FAF5F2  # #F2F5FA @ ~53% alpha
-
 _mutex_handle = None
-
-
-class MARGINS(ctypes.Structure):
-    _fields_ = [
-        ("cxLeftWidth", ctypes.c_int),
-        ("cxRightWidth", ctypes.c_int),
-        ("cyTopHeight", ctypes.c_int),
-        ("cyBottomHeight", ctypes.c_int),
-    ]
-
-
-class ACCENT_POLICY(ctypes.Structure):
-    _fields_ = [
-        ("AccentState", ctypes.c_int),
-        ("AccentFlags", ctypes.c_int),
-        ("GradientColor", ctypes.c_uint32),
-        ("AnimationId", ctypes.c_int),
-    ]
-
-
-class WINDOWCOMPOSITIONATTRIBDATA(ctypes.Structure):
-    _fields_ = [
-        ("Attribute", ctypes.c_int),
-        ("Data", ctypes.POINTER(ACCENT_POLICY)),
-        ("SizeOfData", ctypes.c_size_t),
-    ]
-
 
 if os.name == "nt":
     user32 = ctypes.windll.user32
@@ -132,15 +97,6 @@ if os.name == "nt":
         ctypes.c_void_p,
         wintypes.DWORD,
     ]
-    dwmapi.DwmExtendFrameIntoClientArea.argtypes = [
-        wintypes.HWND,
-        ctypes.POINTER(MARGINS),
-    ]
-    user32.SetWindowCompositionAttribute.argtypes = [
-        wintypes.HWND,
-        ctypes.POINTER(WINDOWCOMPOSITIONATTRIBDATA),
-    ]
-    user32.SetWindowCompositionAttribute.restype = wintypes.BOOL
 
 
 def log_error(message: str) -> None:
@@ -214,16 +170,6 @@ def clamp_position(x: int | None, y: int | None, phys_w: int, phys_h: int) -> tu
     return (clamped_x, clamped_y)
 
 
-def extend_frame_glass(hwnd: int) -> None:
-    if os.name != "nt" or not hwnd:
-        return
-    try:
-        margins = MARGINS(-1, -1, -1, -1)
-        dwmapi.DwmExtendFrameIntoClientArea(hwnd, ctypes.byref(margins))
-    except Exception as exc:
-        log_error(f"extend_frame_glass failed: {exc}")
-
-
 def hide_from_taskbar(hwnd: int) -> None:
     """Hide window from taskbar using WS_EX_TOOLWINDOW without recreating WinForms handle."""
     if os.name != "nt" or not hwnd:
@@ -246,35 +192,19 @@ def hide_from_taskbar(hwnd: int) -> None:
         log_error(f"hide_from_taskbar failed: {exc}")
 
 
-def apply_glass_backdrop(hwnd: int, theme: str = "dark", dragging: bool = False) -> None:
+def apply_window_chrome(hwnd: int, theme: str = "dark") -> None:
+    """Apply crisp native Windows 11 rounded corners and theme-matched border without blur artifacts."""
     if os.name != "nt" or not hwnd:
         return
     try:
-        extend_frame_glass(hwnd)
         corner_pref = ctypes.c_int(2)  # DWMWCP_ROUND
         dwmapi.DwmSetWindowAttribute(hwnd, 33, ctypes.byref(corner_pref), ctypes.sizeof(corner_pref))
         dark_mode = ctypes.c_int(1 if theme != "light" else 0)  # DWMWA_USE_IMMERSIVE_DARK_MODE
         dwmapi.DwmSetWindowAttribute(hwnd, 20, ctypes.byref(dark_mode), ctypes.sizeof(dark_mode))
-        # Disable official focus-sensitive backdrop so DWM doesn't override WCA_ACCENT_POLICY
         backdrop_disable = ctypes.c_int(1)  # DWMSBT_DISABLE
         dwmapi.DwmSetWindowAttribute(hwnd, 38, ctypes.byref(backdrop_disable), ctypes.sizeof(backdrop_disable))
-
-        if dragging:
-            accent = ACCENT_POLICY(ACCENT_ENABLE_BLURBEHIND, 0, 0, 0)
-        else:
-            tint = ACRYLIC_LIGHT_COLOR if theme == "light" else ACRYLIC_DARK_COLOR
-            accent = ACCENT_POLICY(ACCENT_ENABLE_ACRYLICBLURBEHIND, 2, tint, 0)
-
-        data = WINDOWCOMPOSITIONATTRIBDATA(
-            WCA_ACCENT_POLICY,
-            ctypes.pointer(accent),
-            ctypes.sizeof(accent),
-        )
-        ok = user32.SetWindowCompositionAttribute(hwnd, ctypes.byref(data))
-        if not ok:
-            log_error("SetWindowCompositionAttribute returned 0")
     except Exception as exc:
-        log_error(f"apply_glass_backdrop failed: {exc}")
+        log_error(f"apply_window_chrome failed: {exc}")
 
 
 def acquire_single_instance() -> bool:
@@ -342,9 +272,6 @@ class AppContext:
             return
         with self.drag_lock:
             self.drag_origin = (cursor[0], cursor[1], rect[0], rect[1])
-        with self.state_lock:
-            cur_theme = str(self.state.get("theme", "dark"))
-        apply_glass_backdrop(self.hwnd, cur_theme, dragging=True)
 
     def drag_move(self) -> None:
         if os.name != "nt" or not self.hwnd:
@@ -372,9 +299,6 @@ class AppContext:
     def drag_end(self) -> None:
         with self.drag_lock:
             self.drag_origin = None
-        with self.state_lock:
-            cur_theme = str(self.state.get("theme", "dark"))
-        apply_glass_backdrop(self.hwnd, cur_theme, dragging=False)
         self.save_current_position()
 
     def minimize_async(self) -> None:
@@ -498,7 +422,7 @@ def setup_tray_icon(form: Any, ctx: AppContext) -> None:
                     with ctx.state_lock:
                         cur_theme = str(ctx.state.get("theme", "dark"))
                         cur_top = bool(ctx.state.get("on_top", True))
-                    apply_glass_backdrop(ctx.hwnd, cur_theme)
+                    apply_window_chrome(ctx.hwnd, cur_theme)
                     ctx.set_topmost_async(cur_top)
                     user32.SetForegroundWindow(ctx.hwnd)
             except Exception as exc:
@@ -639,7 +563,7 @@ def make_handler(ctx: AppContext):
                     new_val = "light" if cur == "dark" else "dark"
                     ctx.state["theme"] = new_val
                     save_json(STATE_PATH, ctx.state)
-                apply_glass_backdrop(ctx.hwnd, new_val)
+                apply_window_chrome(ctx.hwnd, new_val)
                 self._send_json(200, {"theme": new_val})
                 return
 
@@ -706,7 +630,7 @@ def main() -> None:
 
     ctx = AppContext(state, config)
     server, port = start_local_server(ctx)
-    bg_color = "#F4F6FB" if state.get("theme") == "light" else "#0D1018"
+    bg_color = "#F3F5F9" if state.get("theme") == "light" else "#101218"
 
     window = webview.create_window(
         title=WINDOW_TITLE,
@@ -716,19 +640,11 @@ def main() -> None:
         frameless=True,
         easy_drag=False,
         resizable=False,
-        transparent=True,
+        transparent=False,
+        shadow=True,
         on_top=bool(state.get("on_top", True)),
         background_color=bg_color,
     )
-
-    def _set_glass_backcolor() -> None:
-        try:
-            if window.native is not None:
-                from System.Drawing import Color
-
-                window.native.BackColor = Color.FromArgb(0, 0, 0)
-        except Exception as exc:
-            log_error(f"set_glass_backcolor failed: {exc}")
 
     def _resolve_hwnd() -> int:
         hwnd = 0
@@ -742,14 +658,13 @@ def main() -> None:
         return hwnd
 
     def on_before_show() -> None:
-        _set_glass_backcolor()
         hwnd = _resolve_hwnd()
         if hwnd:
             ctx.set_hwnd(hwnd)
             hide_from_taskbar(hwnd)
             with ctx.state_lock:
                 cur_theme = str(ctx.state.get("theme", "dark"))
-            apply_glass_backdrop(hwnd, cur_theme)
+            apply_window_chrome(hwnd, cur_theme)
         if window.native is not None:
             setup_tray_icon(window.native, ctx)
 
@@ -761,7 +676,7 @@ def main() -> None:
             hide_from_taskbar(hwnd)
             with ctx.state_lock:
                 cur_theme = str(ctx.state.get("theme", "dark"))
-            apply_glass_backdrop(hwnd, cur_theme)
+            apply_window_chrome(hwnd, cur_theme)
             scale = get_window_scale(hwnd)
             phys_w = int(round(WINDOW_WIDTH * scale))
             phys_h = int(round(WINDOW_HEIGHT * scale))
