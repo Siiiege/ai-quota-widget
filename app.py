@@ -54,6 +54,8 @@ SWP_NOMOVE = 0x0002
 SWP_NOZORDER = 0x0004
 SWP_NOACTIVATE = 0x0010
 SWP_ASYNCWINDOWPOS = 0x4000
+SW_HIDE = 0
+SW_SHOW = 5
 SW_MINIMIZE = 6
 SW_RESTORE = 9
 WM_CLOSE = 0x0010
@@ -89,6 +91,8 @@ if os.name == "nt":
     user32.GetCursorPos.restype = wintypes.BOOL
     user32.ShowWindowAsync.argtypes = [wintypes.HWND, ctypes.c_int]
     user32.ShowWindowAsync.restype = wintypes.BOOL
+    user32.IsWindowVisible.argtypes = [wintypes.HWND]
+    user32.IsWindowVisible.restype = wintypes.BOOL
     user32.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
     user32.PostMessageW.restype = wintypes.BOOL
     dwmapi.DwmSetWindowAttribute.argtypes = [
@@ -208,7 +212,7 @@ def acquire_single_instance() -> bool:
     if kernel32.GetLastError() == ERROR_ALREADY_EXISTS:
         hwnd = user32.FindWindowW(None, WINDOW_TITLE)
         if hwnd:
-            user32.ShowWindowAsync(hwnd, SW_RESTORE)
+            user32.ShowWindowAsync(hwnd, SW_SHOW)
             user32.SetForegroundWindow(hwnd)
         return False
     return True
@@ -223,6 +227,10 @@ class AppContext:
         self.drag_lock = threading.Lock()
         self.hwnd: int = 0
         self.drag_origin: tuple[int, int, int, int] | None = None
+        self._tray_icon: Any = None
+        self._tray_menu: Any = None
+        self._tray_ready: bool = False
+        self._tray_refs: list[Any] = []
 
     def set_hwnd(self, hwnd: int) -> None:
         self.hwnd = int(hwnd or 0)
@@ -290,8 +298,19 @@ class AppContext:
         self.save_current_position()
 
     def minimize_async(self) -> None:
+        self.save_current_position()
         if os.name == "nt" and self.hwnd:
-            user32.ShowWindowAsync(self.hwnd, SW_MINIMIZE)
+            user32.ShowWindowAsync(self.hwnd, SW_HIDE)
+
+    def dispose_tray(self) -> None:
+        icon = self._tray_icon
+        if icon is not None:
+            try:
+                icon.Visible = False
+                icon.Dispose()
+            except Exception as exc:
+                log_error(f"dispose_tray failed: {exc}")
+            self._tray_icon = None
 
     def fit_size_async(self, logical_height: int) -> None:
         if os.name != "nt" or not self.hwnd:
@@ -313,6 +332,144 @@ class AppContext:
         self.save_current_position()
         if os.name == "nt" and self.hwnd:
             user32.PostMessageW(self.hwnd, WM_CLOSE, 0, 0)
+
+
+def create_tray_icon_image():
+    import clr
+
+    clr.AddReference("System.Drawing")
+    from System.Drawing import Bitmap, Color, Graphics, Pen, SolidBrush, SystemIcons, Icon
+    from System.Drawing.Drawing2D import GraphicsPath, LineCap, SmoothingMode
+
+    try:
+        bmp = Bitmap(32, 32)
+        g = Graphics.FromImage(bmp)
+        g.SmoothingMode = SmoothingMode.AntiAlias
+        g.Clear(Color.Transparent)
+
+        # Rounded dark-slate badge
+        path = GraphicsPath()
+        r = 7
+        d = r * 2
+        path.AddArc(1, 1, d, d, 180, 90)
+        path.AddArc(30 - d, 1, d, d, 270, 90)
+        path.AddArc(30 - d, 30 - d, d, d, 0, 90)
+        path.AddArc(1, 30 - d, d, d, 90, 90)
+        path.CloseFigure()
+        bg_brush = SolidBrush(Color.FromArgb(245, 22, 26, 36))
+        g.FillPath(bg_brush, path)
+        border_pen = Pen(Color.FromArgb(90, 255, 255, 255), 1.0)
+        g.DrawPath(border_pen, path)
+
+        # Three clean horizontal quota bars (emerald, sky, indigo)
+        bars = [
+            (9, 21, Color.FromArgb(255, 16, 185, 129)),
+            (16, 25, Color.FromArgb(255, 96, 165, 250)),
+            (23, 18, Color.FromArgb(255, 129, 140, 248)),
+        ]
+        for y, x2, color in bars:
+            p = Pen(color, 3.2)
+            p.StartCap = LineCap.Round
+            p.EndCap = LineCap.Round
+            g.DrawLine(p, 7, y, x2, y)
+            p.Dispose()
+
+        border_pen.Dispose()
+        bg_brush.Dispose()
+        path.Dispose()
+        g.Dispose()
+        hicon = bmp.GetHicon()
+        return Icon.FromHandle(hicon)
+    except Exception as exc:
+        log_error(f"create_tray_icon_image fallback: {exc}")
+        return SystemIcons.Application
+
+
+def setup_tray_icon(form: Any, ctx: AppContext) -> None:
+    if os.name != "nt" or form is None or ctx._tray_ready:
+        return
+    try:
+        import clr
+
+        clr.AddReference("System.Windows.Forms")
+        import System.Windows.Forms as WinForms
+
+        form.ShowInTaskbar = False
+
+        def toggle_visibility() -> None:
+            try:
+                is_vis = bool(ctx.hwnd and user32.IsWindowVisible(ctx.hwnd))
+                if is_vis:
+                    ctx.save_current_position()
+                    form.Hide()
+                else:
+                    form.Visible = False
+                    form.Show()
+                    form.Activate()
+                    with ctx.state_lock:
+                        cur_theme = str(ctx.state.get("theme", "dark"))
+                        cur_top = bool(ctx.state.get("on_top", True))
+                    apply_glass_backdrop(ctx.hwnd, cur_theme)
+                    ctx.set_topmost_async(cur_top)
+            except Exception as exc:
+                log_error(f"toggle_visibility failed: {exc}")
+
+        menu = WinForms.ContextMenuStrip()
+        item_toggle = WinForms.ToolStripMenuItem("显示 / 隐藏卡片")
+        item_pin = WinForms.ToolStripMenuItem("窗口置顶")
+        item_pin.CheckOnClick = False
+        sep = WinForms.ToolStripSeparator()
+        item_quit = WinForms.ToolStripMenuItem("退出")
+
+        def on_menu_opening(_sender, _e) -> None:
+            with ctx.state_lock:
+                item_pin.Checked = bool(ctx.state.get("on_top", True))
+
+        def on_toggle_click(_sender, _e) -> None:
+            toggle_visibility()
+
+        def on_pin_click(_sender, _e) -> None:
+            with ctx.state_lock:
+                new_val = not bool(ctx.state.get("on_top", True))
+                ctx.state["on_top"] = new_val
+                save_json(STATE_PATH, ctx.state)
+            item_pin.Checked = new_val
+            ctx.set_topmost_async(new_val)
+
+        def on_quit_click(_sender, _e) -> None:
+            ctx.save_current_position()
+            ctx.dispose_tray()
+            form.Close()
+
+        def on_tray_mouse_click(_sender, e) -> None:
+            if e.Button == WinForms.MouseButtons.Left:
+                toggle_visibility()
+
+        menu.Opening += on_menu_opening
+        item_toggle.Click += on_toggle_click
+        item_pin.Click += on_pin_click
+        item_quit.Click += on_quit_click
+
+        menu.Items.Add(item_toggle)
+        menu.Items.Add(item_pin)
+        menu.Items.Add(sep)
+        menu.Items.Add(item_quit)
+
+        notify = WinForms.NotifyIcon()
+        notify.Icon = create_tray_icon_image()
+        notify.Text = "AI 额度（点击显示/隐藏）"
+        notify.ContextMenuStrip = menu
+        notify.MouseClick += on_tray_mouse_click
+        notify.Visible = True
+
+        ctx._tray_icon = notify
+        ctx._tray_menu = menu
+        ctx._tray_refs.extend(
+            [item_toggle, item_pin, sep, item_quit, on_menu_opening, on_toggle_click, on_pin_click, on_quit_click, on_tray_mouse_click]
+        )
+        ctx._tray_ready = True
+    except Exception as exc:
+        log_error(f"setup_tray_icon failed: {exc}")
 
 
 def make_handler(ctx: AppContext):
@@ -499,6 +656,8 @@ def main() -> None:
             with ctx.state_lock:
                 cur_theme = str(ctx.state.get("theme", "dark"))
             apply_glass_backdrop(hwnd, cur_theme)
+        if window.native is not None:
+            setup_tray_icon(window.native, ctx)
 
     def on_shown() -> None:
         _set_glass_backcolor()
@@ -521,9 +680,12 @@ def main() -> None:
                 phys_h,
                 SWP_NOZORDER | SWP_NOACTIVATE,
             )
+        if window.native is not None:
+            setup_tray_icon(window.native, ctx)
 
     def on_closing() -> None:
         ctx.save_current_position()
+        ctx.dispose_tray()
 
     window.events.before_show += on_before_show
     window.events.shown += on_shown
