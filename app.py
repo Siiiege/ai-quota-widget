@@ -53,7 +53,11 @@ SWP_NOSIZE = 0x0001
 SWP_NOMOVE = 0x0002
 SWP_NOZORDER = 0x0004
 SWP_NOACTIVATE = 0x0010
+SWP_FRAMECHANGED = 0x0020
 SWP_ASYNCWINDOWPOS = 0x4000
+GWL_EXSTYLE = -20
+WS_EX_TOOLWINDOW = 0x00000080
+WS_EX_APPWINDOW = 0x00040000
 SW_HIDE = 0
 SW_SHOW = 5
 SW_MINIMIZE = 6
@@ -186,6 +190,28 @@ def extend_frame_glass(hwnd: int) -> None:
         dwmapi.DwmExtendFrameIntoClientArea(hwnd, ctypes.byref(margins))
     except Exception as exc:
         log_error(f"extend_frame_glass failed: {exc}")
+
+
+def hide_from_taskbar(hwnd: int) -> None:
+    """Hide window from taskbar using WS_EX_TOOLWINDOW without recreating WinForms handle."""
+    if os.name != "nt" or not hwnd:
+        return
+    try:
+        ex = int(user32.GetWindowLongW(hwnd, GWL_EXSTYLE))
+        new_ex = (ex & ~WS_EX_APPWINDOW) | WS_EX_TOOLWINDOW
+        if new_ex != ex:
+            user32.SetWindowLongW(hwnd, GWL_EXSTYLE, new_ex)
+            user32.SetWindowPos(
+                hwnd,
+                None,
+                0,
+                0,
+                0,
+                0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED,
+            )
+    except Exception as exc:
+        log_error(f"hide_from_taskbar failed: {exc}")
 
 
 def apply_glass_backdrop(hwnd: int, theme: str = "dark") -> None:
@@ -394,23 +420,22 @@ def setup_tray_icon(form: Any, ctx: AppContext) -> None:
         clr.AddReference("System.Windows.Forms")
         import System.Windows.Forms as WinForms
 
-        form.ShowInTaskbar = False
-
         def toggle_visibility() -> None:
             try:
-                is_vis = bool(ctx.hwnd and user32.IsWindowVisible(ctx.hwnd))
+                if not ctx.hwnd:
+                    return
+                is_vis = bool(user32.IsWindowVisible(ctx.hwnd))
                 if is_vis:
                     ctx.save_current_position()
-                    form.Hide()
+                    user32.ShowWindowAsync(ctx.hwnd, SW_HIDE)
                 else:
-                    form.Visible = False
-                    form.Show()
-                    form.Activate()
+                    user32.ShowWindowAsync(ctx.hwnd, SW_SHOW)
                     with ctx.state_lock:
                         cur_theme = str(ctx.state.get("theme", "dark"))
                         cur_top = bool(ctx.state.get("on_top", True))
                     apply_glass_backdrop(ctx.hwnd, cur_theme)
                     ctx.set_topmost_async(cur_top)
+                    user32.SetForegroundWindow(ctx.hwnd)
             except Exception as exc:
                 log_error(f"toggle_visibility failed: {exc}")
 
@@ -439,7 +464,10 @@ def setup_tray_icon(form: Any, ctx: AppContext) -> None:
         def on_quit_click(_sender, _e) -> None:
             ctx.save_current_position()
             ctx.dispose_tray()
-            form.Close()
+            if ctx.hwnd:
+                user32.PostMessageW(ctx.hwnd, WM_CLOSE, 0, 0)
+            else:
+                form.Close()
 
         def on_tray_mouse_click(_sender, e) -> None:
             if e.Button == WinForms.MouseButtons.Left:
@@ -653,17 +681,17 @@ def main() -> None:
         hwnd = _resolve_hwnd()
         if hwnd:
             ctx.set_hwnd(hwnd)
+            hide_from_taskbar(hwnd)
             with ctx.state_lock:
                 cur_theme = str(ctx.state.get("theme", "dark"))
             apply_glass_backdrop(hwnd, cur_theme)
-        if window.native is not None:
-            setup_tray_icon(window.native, ctx)
 
     def on_shown() -> None:
         _set_glass_backcolor()
         hwnd = _resolve_hwnd()
         ctx.set_hwnd(hwnd)
         if hwnd:
+            hide_from_taskbar(hwnd)
             with ctx.state_lock:
                 cur_theme = str(ctx.state.get("theme", "dark"))
             apply_glass_backdrop(hwnd, cur_theme)
