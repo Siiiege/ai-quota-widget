@@ -64,6 +64,14 @@ SW_MINIMIZE = 6
 SW_RESTORE = 9
 WM_CLOSE = 0x0010
 
+# SetWindowCompositionAttribute constants (always-on Acrylic, persists when unfocused)
+WCA_ACCENT_POLICY = 19
+ACCENT_ENABLE_BLURBEHIND = 3
+ACCENT_ENABLE_ACRYLICBLURBEHIND = 4
+# 0xAABBGGRR format
+ACRYLIC_DARK_COLOR = 0x88201511   # #111520 @ ~53% alpha
+ACRYLIC_LIGHT_COLOR = 0x88FAF5F2  # #F2F5FA @ ~53% alpha
+
 _mutex_handle = None
 
 
@@ -73,6 +81,23 @@ class MARGINS(ctypes.Structure):
         ("cxRightWidth", ctypes.c_int),
         ("cyTopHeight", ctypes.c_int),
         ("cyBottomHeight", ctypes.c_int),
+    ]
+
+
+class ACCENT_POLICY(ctypes.Structure):
+    _fields_ = [
+        ("AccentState", ctypes.c_int),
+        ("AccentFlags", ctypes.c_int),
+        ("GradientColor", ctypes.c_uint32),
+        ("AnimationId", ctypes.c_int),
+    ]
+
+
+class WINDOWCOMPOSITIONATTRIBDATA(ctypes.Structure):
+    _fields_ = [
+        ("Attribute", ctypes.c_int),
+        ("Data", ctypes.POINTER(ACCENT_POLICY)),
+        ("SizeOfData", ctypes.c_size_t),
     ]
 
 
@@ -111,6 +136,11 @@ if os.name == "nt":
         wintypes.HWND,
         ctypes.POINTER(MARGINS),
     ]
+    user32.SetWindowCompositionAttribute.argtypes = [
+        wintypes.HWND,
+        ctypes.POINTER(WINDOWCOMPOSITIONATTRIBDATA),
+    ]
+    user32.SetWindowCompositionAttribute.restype = wintypes.BOOL
 
 
 def log_error(message: str) -> None:
@@ -216,7 +246,7 @@ def hide_from_taskbar(hwnd: int) -> None:
         log_error(f"hide_from_taskbar failed: {exc}")
 
 
-def apply_glass_backdrop(hwnd: int, theme: str = "dark") -> None:
+def apply_glass_backdrop(hwnd: int, theme: str = "dark", dragging: bool = False) -> None:
     if os.name != "nt" or not hwnd:
         return
     try:
@@ -225,8 +255,24 @@ def apply_glass_backdrop(hwnd: int, theme: str = "dark") -> None:
         dwmapi.DwmSetWindowAttribute(hwnd, 33, ctypes.byref(corner_pref), ctypes.sizeof(corner_pref))
         dark_mode = ctypes.c_int(1 if theme != "light" else 0)  # DWMWA_USE_IMMERSIVE_DARK_MODE
         dwmapi.DwmSetWindowAttribute(hwnd, 20, ctypes.byref(dark_mode), ctypes.sizeof(dark_mode))
-        backdrop = ctypes.c_int(3)  # DWMSBT_TRANSIENTWINDOW (Acrylic)
-        dwmapi.DwmSetWindowAttribute(hwnd, 38, ctypes.byref(backdrop), ctypes.sizeof(backdrop))
+        # Disable official focus-sensitive backdrop so DWM doesn't override WCA_ACCENT_POLICY
+        backdrop_disable = ctypes.c_int(1)  # DWMSBT_DISABLE
+        dwmapi.DwmSetWindowAttribute(hwnd, 38, ctypes.byref(backdrop_disable), ctypes.sizeof(backdrop_disable))
+
+        if dragging:
+            accent = ACCENT_POLICY(ACCENT_ENABLE_BLURBEHIND, 0, 0, 0)
+        else:
+            tint = ACRYLIC_LIGHT_COLOR if theme == "light" else ACRYLIC_DARK_COLOR
+            accent = ACCENT_POLICY(ACCENT_ENABLE_ACRYLICBLURBEHIND, 2, tint, 0)
+
+        data = WINDOWCOMPOSITIONATTRIBDATA(
+            WCA_ACCENT_POLICY,
+            ctypes.pointer(accent),
+            ctypes.sizeof(accent),
+        )
+        ok = user32.SetWindowCompositionAttribute(hwnd, ctypes.byref(data))
+        if not ok:
+            log_error("SetWindowCompositionAttribute returned 0")
     except Exception as exc:
         log_error(f"apply_glass_backdrop failed: {exc}")
 
@@ -296,6 +342,9 @@ class AppContext:
             return
         with self.drag_lock:
             self.drag_origin = (cursor[0], cursor[1], rect[0], rect[1])
+        with self.state_lock:
+            cur_theme = str(self.state.get("theme", "dark"))
+        apply_glass_backdrop(self.hwnd, cur_theme, dragging=True)
 
     def drag_move(self) -> None:
         if os.name != "nt" or not self.hwnd:
@@ -323,6 +372,9 @@ class AppContext:
     def drag_end(self) -> None:
         with self.drag_lock:
             self.drag_origin = None
+        with self.state_lock:
+            cur_theme = str(self.state.get("theme", "dark"))
+        apply_glass_backdrop(self.hwnd, cur_theme, dragging=False)
         self.save_current_position()
 
     def minimize_async(self) -> None:
