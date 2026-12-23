@@ -519,7 +519,18 @@ def make_handler(ctx: AppContext):
                 with ctx.state_lock:
                     st = dict(ctx.state)
                 cache = load_json(CACHE_PATH, None)
-                self._send_json(200, {"state": st, "cache": cache, "tray_ready": bool(ctx._tray_ready)})
+                enabled = ctx.config.get("providers")
+                if not isinstance(enabled, list):
+                    enabled = list(providers.SUPPORTED_PROVIDERS)
+                self._send_json(200, {
+                    "state": st,
+                    "cache": cache,
+                    "settings": {
+                        "providers": enabled,
+                        "refresh_minutes": st.get("refresh_minutes", 5),
+                    },
+                    "tray_ready": bool(ctx._tray_ready),
+                })
                 return
             self._send_json(404, {"error": "not_found"})
 
@@ -546,6 +557,46 @@ def make_handler(ctx: AppContext):
                     self._send_json(500, {"error": str(exc)})
                 finally:
                     ctx.refresh_lock.release()
+                return
+
+            if path == "/api/settings":
+                try:
+                    payload = json.loads(body_bytes.decode("utf-8")) if body_bytes else {}
+                    if not isinstance(payload, dict):
+                        self._send_json(400, {"error": "设置内容格式无效"})
+                        return
+                    selected = payload.get("providers")
+                    interval = payload.get("refresh_minutes")
+                    if not isinstance(selected, list):
+                        raise ValueError("providers must be a list")
+                    selected = list(dict.fromkeys(
+                        str(item).strip().lower()
+                        for item in selected
+                        if str(item).strip().lower() in providers.SUPPORTED_PROVIDERS
+                    ))
+                    if not selected:
+                        self._send_json(400, {"error": "至少启用一个服务"})
+                        return
+                    if isinstance(interval, bool) or not isinstance(interval, int) or not 1 <= interval <= 60:
+                        self._send_json(400, {"error": "刷新间隔需为 1 到 60 分钟"})
+                        return
+
+                    updated_config = dict(ctx.config)
+                    updated_config["providers"] = selected
+                    updated_config["refresh_minutes"] = interval
+                    tmp_path = CONFIG_PATH.with_suffix(".tmp")
+                    tmp_path.write_text(json.dumps(updated_config, ensure_ascii=False, indent=2), encoding="utf-8")
+                    tmp_path.replace(CONFIG_PATH)
+                    ctx.config = updated_config
+                    with ctx.state_lock:
+                        ctx.state["refresh_minutes"] = interval
+                        save_json(STATE_PATH, ctx.state)
+                    self._send_json(200, {"providers": selected, "refresh_minutes": interval})
+                except (ValueError, json.JSONDecodeError) as exc:
+                    self._send_json(400, {"error": str(exc)})
+                except Exception as exc:
+                    log_error(f"save settings failed: {exc}")
+                    self._send_json(500, {"error": "设置保存失败，请检查目录写入权限"})
                 return
 
             if path == "/api/pin":
@@ -623,10 +674,10 @@ def main() -> None:
     config = providers.load_config(CONFIG_PATH)
     loaded = load_json(STATE_PATH, {})
     state = dict(DEFAULT_STATE)
-    if isinstance(config.get("refresh_minutes"), (int, float)) and config["refresh_minutes"] >= 1:
-        state["refresh_minutes"] = int(config["refresh_minutes"])
     if isinstance(loaded, dict):
         state.update(loaded)
+    if isinstance(config.get("refresh_minutes"), (int, float)) and config["refresh_minutes"] >= 1:
+        state["refresh_minutes"] = int(config["refresh_minutes"])
 
     ctx = AppContext(state, config)
     server, port = start_local_server(ctx)

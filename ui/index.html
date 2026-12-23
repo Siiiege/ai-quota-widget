@@ -371,6 +371,65 @@
       line-height: 1.35;
     }
 
+    .settings-panel {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      padding: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .settings-panel.open { display: flex; }
+
+    .settings-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .settings-section { display: flex; flex-direction: column; gap: 7px; }
+    .settings-label { color: var(--text-secondary); font-size: 11px; font-weight: 600; }
+    .provider-option {
+      min-height: 32px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 0 9px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .provider-option input { accent-color: #3b82f6; }
+    .settings-select {
+      height: 32px;
+      padding: 0 9px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
+    }
+    .settings-error { min-height: 15px; color: var(--danger-text); font-size: 11px; }
+    .settings-actions { display: flex; justify-content: flex-end; gap: 7px; }
+    .settings-action {
+      height: 29px;
+      padding: 0 11px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text-secondary);
+      font: inherit;
+      cursor: pointer;
+    }
+    .settings-action.primary { background: #2563eb; border-color: #2563eb; color: white; }
+    .settings-action:disabled { opacity: 0.6; cursor: wait; }
+
     .skeleton-line {
       height: 10px;
       border-radius: 999px;
@@ -408,6 +467,12 @@
             <path d="M21 3v6h-6" />
           </svg>
         </button>
+        <button id="btn-settings" class="icon-btn" type="button" title="设置">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="3" />
+            <path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 1 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 1 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 1 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z" />
+          </svg>
+        </button>
         <button id="btn-pin" class="icon-btn active" type="button" title="切换窗口置顶">
           <svg viewBox="0 0 24 24">
             <path d="M12 17v5" />
@@ -434,6 +499,35 @@
     </div>
 
     <div id="cards" class="cards"></div>
+    <section id="settings-panel" class="settings-panel" aria-label="设置">
+      <div class="settings-heading">
+        <span>设置</span>
+        <button id="btn-settings-close" class="icon-btn" type="button" title="返回额度" aria-label="返回额度">×</button>
+      </div>
+      <div class="settings-section">
+        <span class="settings-label">显示服务</span>
+        <label class="provider-option"><input type="checkbox" name="provider" value="codex" /> Codex</label>
+        <label class="provider-option"><input type="checkbox" name="provider" value="antigravity" /> 反重力（Antigravity）</label>
+        <label class="provider-option"><input type="checkbox" name="provider" value="zhipu" /> 智谱（GLM）</label>
+      </div>
+      <div class="settings-section">
+        <label class="settings-label" for="refresh-interval">自动刷新间隔</label>
+        <select id="refresh-interval" class="settings-select">
+          <option value="1">每 1 分钟</option>
+          <option value="3">每 3 分钟</option>
+          <option value="5">每 5 分钟</option>
+          <option value="10">每 10 分钟</option>
+          <option value="15">每 15 分钟</option>
+          <option value="30">每 30 分钟</option>
+          <option value="60">每 60 分钟</option>
+        </select>
+      </div>
+      <div id="settings-error" class="settings-error" role="status"></div>
+      <div class="settings-actions">
+        <button id="btn-settings-cancel" class="settings-action" type="button">取消</button>
+        <button id="btn-settings-save" class="settings-action primary" type="button">保存</button>
+      </div>
+    </section>
   </div>
 
   <script>
@@ -446,6 +540,8 @@
     let isRefreshing = false;
     let refreshMinutes = 5;
     let refreshTimer = null;
+    let countdownTimer = null;
+    let currentSettings = { providers: ["codex", "antigravity", "zhipu"], refresh_minutes: 5 };
     let lastFittedHeight = 0;
     let fitTimer = null;
 
@@ -656,14 +752,63 @@
 
     function scheduleTimers() {
       if (refreshTimer) clearInterval(refreshTimer);
+      if (countdownTimer) clearInterval(countdownTimer);
       const ms = Math.max(1, Number(refreshMinutes || 5)) * 60 * 1000;
       refreshTimer = setInterval(doRefresh, ms);
-      setInterval(() => {
+      countdownTimer = setInterval(() => {
         if (currentData) {
           document.getElementById("updated-text").textContent = formatUpdated(currentData.fetched_at);
           renderData(currentData);
         }
       }, 60 * 1000);
+    }
+
+    function showSettings() {
+      document.getElementById("cards").style.display = "none";
+      document.getElementById("settings-panel").classList.add("open");
+      document.getElementById("settings-error").textContent = "";
+      document.querySelectorAll('input[name="provider"]').forEach(input => {
+        input.checked = currentSettings.providers.includes(input.value);
+      });
+      document.getElementById("refresh-interval").value = String(currentSettings.refresh_minutes);
+      syncHeight();
+    }
+
+    function hideSettings() {
+      document.getElementById("settings-panel").classList.remove("open");
+      document.getElementById("cards").style.display = "flex";
+      syncHeight();
+    }
+
+    async function saveSettings() {
+      const button = document.getElementById("btn-settings-save");
+      const selected = [...document.querySelectorAll('input[name="provider"]:checked')].map(input => input.value);
+      const interval = Number(document.getElementById("refresh-interval").value);
+      const error = document.getElementById("settings-error");
+      if (!selected.length) {
+        error.textContent = "请至少选择一个服务";
+        return;
+      }
+      button.disabled = true;
+      error.textContent = "";
+      try {
+        const response = await fetch("/api/settings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ providers: selected, refresh_minutes: interval })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "设置保存失败");
+        currentSettings = result;
+        refreshMinutes = result.refresh_minutes;
+        scheduleTimers();
+        hideSettings();
+        await doRefresh();
+      } catch (err) {
+        error.textContent = err?.message || "设置保存失败";
+      } finally {
+        button.disabled = false;
+      }
     }
 
     function bindDrag() {
@@ -726,6 +871,10 @@
 
     function bindButtons() {
       document.getElementById("btn-refresh").addEventListener("click", doRefresh);
+      document.getElementById("btn-settings").addEventListener("click", showSettings);
+      document.getElementById("btn-settings-close").addEventListener("click", hideSettings);
+      document.getElementById("btn-settings-cancel").addEventListener("click", hideSettings);
+      document.getElementById("btn-settings-save").addEventListener("click", saveSettings);
 
       document.getElementById("btn-pin").addEventListener("click", () => {
         applyPin(!currentOnTop);
@@ -759,6 +908,7 @@
         const initPayload = await res.json();
         const st = initPayload?.state || {};
         refreshMinutes = st.refresh_minutes || 5;
+        currentSettings = initPayload?.settings || currentSettings;
         applyTheme(st.theme || "dark");
         applyPin(st.on_top !== false);
         if (initPayload?.cache) {
