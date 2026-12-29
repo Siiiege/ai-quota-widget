@@ -2,6 +2,15 @@
 
 轻量、简洁、无边框的 Windows 11 桌面悬浮小卡片，在一张卡片里平铺显示 **Codex**、**反重力（Antigravity）** 和 **智谱（GLM Coding Plan）** 的 5 小时 / 每周剩余额度与重置倒计时。
 
+## 界面预览
+
+| | 深色 | 浅色 |
+| :--- | :---: | :---: |
+| 展开 | <img src="docs/screenshots/panel-dark.png" width="316" alt="深色双列额度面板"> | <img src="docs/screenshots/panel-light.png" width="316" alt="浅色双列额度面板"> |
+| 胶囊 | <img src="docs/screenshots/capsule-dark.png" width="316" alt="深色胶囊，上排为 5 小时额度，下排为周额度"> | <img src="docs/screenshots/capsule-light.png" width="316" alt="浅色胶囊，上排为 5 小时额度，下排为周额度"> |
+
+双击标题栏可收起为胶囊，双击胶囊可恢复展开。截图中的套餐和额度均为示例。
+
 ## 特性
 
 - **简洁精致**：Windows 11 原生圆角与柔和阴影 + Edge WebView2 高清渲染，拖动零闪烁。
