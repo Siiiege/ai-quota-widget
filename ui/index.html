@@ -12,11 +12,11 @@
       --gemini: #84b9ff;
       --claude: #ff996e;
       --glm: #b2a0ff;
-      --surface: #1d2026;
+      --surface: #191c22;
       --border: rgba(255, 255, 255, 0.075);
-      --divider: rgba(255, 255, 255, 0.06);
+      --divider: #30343d;
       --text: #f3f5f9;
-      --text-secondary: #98a2b3;
+      --text-secondary: #a4afbe;
       --text-muted: #6e788a;
       --track: rgba(255, 255, 255, 0.09);
       --pill-bg: rgba(255, 255, 255, 0.07);
@@ -32,9 +32,6 @@
       --bar-high: linear-gradient(90deg, #34d399, #10b981);
       --bar-mid: linear-gradient(90deg, #fbbf24, #f59e0b);
       --bar-low: linear-gradient(90deg, #fb7185, #f43f5e);
-      --err-bg: rgba(244, 63, 94, 0.1);
-      --err-border: rgba(244, 63, 94, 0.24);
-      --err-text: #fda4af;
       --shimmer-a: rgba(255, 255, 255, 0.045);
       --shimmer-b: rgba(255, 255, 255, 0.1);
       --shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 2px 6px rgba(0, 0, 0, 0.22);
@@ -47,11 +44,11 @@
       --gemini: #2767d9;
       --claude: #b44b1d;
       --glm: #6950d4;
-      --surface: #ffffff;
+      --surface: #fbfcfe;
       --border: rgba(15, 23, 42, 0.075);
-      --divider: rgba(15, 23, 42, 0.065);
-      --text: #0f172a;
-      --text-secondary: #475569;
+      --divider: #e5eaf0;
+      --text: #202939;
+      --text-secondary: #637084;
       --text-muted: #7c8799;
       --track: rgba(15, 23, 42, 0.085);
       --pill-bg: rgba(15, 23, 42, 0.055);
@@ -62,14 +59,11 @@
       --close-hover: rgba(244, 63, 94, 0.12);
       --close-hover-fg: #e11d48;
       --high-text: #059669;
-      --warn-text: #d97706;
-      --danger-text: #e11d48;
+      --warn-text: #a04b06;
+      --danger-text: #be123c;
       --bar-high: linear-gradient(90deg, #10b981, #059669);
       --bar-mid: linear-gradient(90deg, #f59e0b, #d97706);
       --bar-low: linear-gradient(90deg, #f43f5e, #e11d48);
-      --err-bg: rgba(244, 63, 94, 0.08);
-      --err-border: rgba(244, 63, 94, 0.2);
-      --err-text: #be123c;
       --shimmer-a: rgba(15, 23, 42, 0.04);
       --shimmer-b: rgba(15, 23, 42, 0.085);
       --shadow: 0 1px 2px rgba(15, 23, 42, 0.045);
@@ -101,15 +95,15 @@
     }
 
     #app {
-      padding: 7px 10px 9px;
+      padding: 6px 14px 5px;
+      background: var(--surface);
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 3px;
     }
 
     body.collapsed #app {
       padding: 0;
-      background: var(--surface);
     }
 
     body.collapsed .header,
@@ -121,17 +115,11 @@
     /* Compact quota table */
     #mini-bar {
       display: none;
-      padding: 5px 4px;
+      padding: 4px 3px;
     }
 
     body.collapsed #mini-bar {
       display: flex;
-    }
-
-    html[data-theme="light"] #app {
-      --high-text: #047857;
-      --warn-text: #a04b06;
-      --danger-text: #be123c;
     }
 
     .mini-drag {
@@ -151,46 +139,52 @@
       flex: 1;
       min-width: 0;
       display: grid;
+      gap: 4px;
       grid-auto-flow: column;
       grid-auto-columns: minmax(0, 1fr);
     }
 
     .mini-tile {
+      position: relative;
+      min-width: 0;
       display: grid;
-      grid-template-rows: repeat(2, 19px);
+      grid-template-rows: repeat(2, 18px);
+      grid-template-columns: 18px 29px 29px;
+      column-gap: 3px;
       align-items: center;
       justify-content: center;
-      min-width: 0;
+      text-align: right;
     }
+
+    .mini-tile + .mini-tile::before {
+      content: "";
+      position: absolute;
+      inset: 6px auto 6px -3px;
+      width: 1px;
+      background: var(--divider);
+    }
+
+    .mini-chips:has(> :nth-child(5)) .mini-tile:nth-child(3n+1)::before { display: none; }
 
     .mini-labels {
       display: flex;
       flex-direction: column;
       gap: 4px;
-      line-height: 19px;
-      width: 22px;
+      line-height: 18px;
+      width: 20px;
       color: var(--text-secondary);
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 600;
       text-align: center;
     }
 
-    .mini-tile {
-      grid-template-columns: 23px 34px;
-      column-gap: 2px;
-      text-align: center;
-      border-radius: 8px;
-    }
-
-    .mini-chips.few .mini-tile {
-      grid-template-columns: auto 36px;
-      column-gap: 12px;
-    }
+    .mini-tile-head .service-icon { width: 18px; height: 18px; padding: 1px; }
+    .mini-chips.few .mini-tile { grid-template-columns: minmax(0, auto) 30px 31px; column-gap: 3px; }
 
     .mini-chips.few .mini-tile-head::after {
       content: attr(data-name);
       margin-left: 5px;
-      max-width: 52px;
+      max-width: 44px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -204,11 +198,13 @@
     }
 
     .mini-tile:hover {
-      background: var(--pill-bg);
+      background: color-mix(in srgb, var(--surface) 94%, var(--brand));
     }
 
     .mini-tile-head {
+      position: relative;
       grid-row: 1 / 3;
+      justify-self: center;
       display: flex;
       align-items: center;
     }
@@ -216,9 +212,7 @@
     .service-icon {
       width: 23px;
       height: 23px;
-      padding: 3px;
-      border-radius: 50%;
-      background: color-mix(in srgb, currentColor 12%, transparent);
+      padding: 2px;
       flex: none;
     }
 
@@ -232,9 +226,19 @@
       mask: url("data:image/png;base64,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") center / contain no-repeat;
     }
 
+    .reset-time {
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .mini-tile .reset-time { font-size: 10px; text-align: left; padding-left: 1px; }
+    .mini-tile .mini-val small { font-size: 9px; }
+
     .mini-val {
       color: var(--text-secondary);
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 650;
       font-variant-numeric: tabular-nums;
     }
@@ -245,25 +249,33 @@
       opacity: .8;
     }
 
-    .mini-val.high { color: var(--text); }
-    .mini-val.mid { color: var(--warn-text); }
-    .mini-val.low { color: var(--danger-text); }
+    .mini-val.high, .gauge-pct.high { color: var(--text); }
+    .mini-val.mid, .gauge-pct.mid { color: var(--text); }
+    .mini-val.low, .gauge-pct.low { color: var(--danger-text); }
 
-    .mini-err {
-      grid-row: 1 / 3;
-      font-weight: 600;
-      color: var(--danger-text);
+    .brand-mark { position: relative; display: flex; flex: none; }
+
+    .cache-clock {
+      position: absolute;
+      bottom: -4px;
+      right: -2px;
+      width: 12px;
+      height: 12px;
+      color: var(--text-secondary);
+      background: var(--surface);
+      border-radius: 50%;
     }
+
+    .mini-tile.stale .mini-val { color: var(--text-secondary); }
 
     .mini-side {
       display: flex;
-      flex-direction: column;
-      justify-content: space-around;
       align-items: center;
     }
 
     #btn-expand {
-      height: 22px;
+      width: 18px;
+      height: 32px;
       border-radius: 50%;
     }
 
@@ -274,7 +286,7 @@
 
     /* Header (expanded mode) */
     .header {
-      height: 28px;
+      height: 29px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -296,34 +308,10 @@
       cursor: grabbing;
     }
 
-    .status-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 999px;
-      background: #10b981;
-      box-shadow: 0 0 0 2.5px rgba(16, 185, 129, 0.14);
-      flex-shrink: 0;
-      transition: background 0.25s ease, box-shadow 0.25s ease;
-    }
-
-    .status-dot.loading {
-      background: #60a5fa;
-      box-shadow: 0 0 0 2.5px rgba(96, 165, 250, 0.18);
-      animation: pulse 1.2s ease-in-out infinite;
-    }
-
-    .status-dot.warn {
-      background: #f59e0b;
-      box-shadow: 0 0 0 2.5px rgba(245, 158, 11, 0.18);
-    }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.45; }
-    }
+    .updated.warn { color: var(--warn-text); }
 
     .title {
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 600;
       letter-spacing: 0.01em;
       color: var(--text);
@@ -337,7 +325,7 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      margin-left: 1px;
+      margin-left: 4px;
     }
 
     .header-actions {
@@ -407,80 +395,65 @@
       flex-direction: column;
     }
 
-    .quota-board {
+    .board-row, .legend {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 6px;
+      grid-template-columns: minmax(0, 1fr) 168px;
+      align-items: center;
     }
 
     .board-row {
-      display: grid;
-      grid-template-rows: 24px 40px;
-      gap: 5px;
-      padding: 8px 10px 7px;
-      background: var(--surface);
-      border-radius: 12px;
-      min-width: 0;
-      grid-template-columns: minmax(0, 1fr);
+      height: 41px;
+      border-top: 1px solid var(--divider);
     }
 
-    .board-row:last-child:nth-child(odd) {
-      grid-column: 1 / -1;
+    .legend {
+      height: 21px;
+      font-size: 11px;
+      color: var(--text-secondary);
     }
 
     .row-brand {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 7px;
       min-width: 0;
     }
 
     .row-name {
       font-size: 13px;
-      font-weight: 650;
-      color: var(--text);
+      font-weight: 600;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .row-tag {
-      margin-left: auto;
-      max-width: 40%;
-      font-size: 11px;
-      color: var(--text-secondary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .gauges {
+    .gauges, .legend div {
       display: grid;
-      grid-template-rows: repeat(2, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
     }
 
     .gauge {
       display: grid;
-      grid-template-columns: 15px 1fr 33px;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 18px 3px;
+      gap: 4px;
       align-items: center;
-      gap: 5px;
     }
 
-    .gauge-label {
-      font-size: 11px;
-      color: var(--text-secondary);
+    .gauge .reset-time { text-align: right; }
+    .gauge .bar-track, .gauge .skeleton-line {
+      grid-row: 2;
+      grid-column: 1 / -1;
+      height: 3px;
     }
 
     .gauge-pct {
-      text-align: right;
       font-size: 13px;
       font-weight: 650;
       font-variant-numeric: tabular-nums;
       color: var(--text);
     }
-
-    .gauge-pct.mid { color: var(--warn-text); }
-    .gauge-pct.low { color: var(--danger-text); }
 
     .bar-track {
       width: 100%;
@@ -501,19 +474,8 @@
     .bar-fill.mid { background: #eca633; }
     .bar-fill.low { background: #f45e79; }
 
-    .err-chip {
-      align-self: center;
-      padding: 3px 8px;
-      border-radius: 6px;
-      background: var(--err-bg);
-      border: 1px solid var(--err-border);
-      color: var(--err-text);
-      font-size: 11px;
-      line-height: 1.25;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+    .board-row.failed .bar-fill { opacity: .5; }
+    .board-row.failed .gauge-pct { color: var(--text-secondary); }
 
     /* Settings panel */
     .settings-panel {
@@ -603,7 +565,6 @@
         <div id="mini-chips" class="mini-chips"></div>
       </div>
       <div class="mini-side">
-        <span id="mini-status-dot" class="status-dot loading" title="刷新状态"></span>
         <button id="btn-expand" class="icon-btn expand-btn" type="button" title="展开完整卡片" aria-label="展开完整卡片">
           <svg viewBox="0 0 24 24">
             <path d="m6 9 6 6 6-6" />
@@ -615,7 +576,6 @@
     <!-- Expanded header -->
     <div class="header">
       <div id="drag-area" class="drag-area" title="按住拖动 · 双击折叠成迷你条">
-        <span id="status-dot" class="status-dot loading"></span>
         <span class="title">AI 额度</span>
         <span id="updated-text" class="updated">加载中</span>
       </div>
@@ -711,6 +671,7 @@
     let countdownTimer = null;
     let currentSettings = { providers: ["codex", "antigravity", "zhipu"], refresh_minutes: 5 };
     let lastFittedHeight = 0;
+    let lastWide = false;
     let fitTimer = null;
 
     function syncHeight(force = false) {
@@ -719,12 +680,14 @@
         const appEl = document.getElementById("app");
         if (!appEl) return;
         const h = Math.ceil(appEl.getBoundingClientRect().height);
-        if (h > 0 && (force || Math.abs(h - lastFittedHeight) >= 2)) {
+        const wide = isCollapsed && document.querySelectorAll(".mini-tile").length === 4;
+        if (h > 0 && (force || wide !== lastWide || Math.abs(h - lastFittedHeight) >= 2)) {
           lastFittedHeight = h;
+          lastWide = wide;
           fetch("/api/fit", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ height: h }),
+            body: JSON.stringify({ height: h, wide }),
           }).catch(() => {});
         }
       }, force ? 16 : 40);
@@ -753,16 +716,15 @@
         .replace(/"/g, "&quot;");
     }
 
-    function formatCountdown(resetAt) {
-      if (!resetAt) return "—";
-      const diff = resetAt - Math.floor(Date.now() / 1000);
-      if (diff <= 0) return "即将重置";
-      const d = Math.floor(diff / 86400);
-      const h = Math.floor((diff % 86400) / 3600);
-      const m = Math.floor((diff % 3600) / 60);
-      if (d > 0) return `${d}d ${h}h`;
-      if (h > 0) return `${h}h ${String(m).padStart(2, "0")}m`;
-      return `${Math.max(1, m)}m`;
+    function resetText(win, compact = false) {
+      if (!win?.reset_at) return "—";
+      const minutes = Math.ceil((win.reset_at - Date.now() / 1000) / 60);
+      if (minutes <= 0) return "待更新";
+      const hours = Math.floor(minutes / 60);
+      if (hours >= 24) return `${Math.floor(hours / 24)}d${hours % 24}h`;
+      if (!hours) return `${minutes}m`;
+      const mm = String(minutes % 60).padStart(2, "0");
+      return compact ? `${hours}:${mm}` : `${hours}h ${mm}m`;
     }
 
     function formatResetClock(resetAt) {
@@ -782,9 +744,9 @@
       const pct = Math.max(0, Math.min(100, Number(w.remaining_pct ?? 0)));
       const prefix = rowTitle ? `${rowTitle} · ` : "";
       if (!w.reset_at) return `${prefix}${w.label} 剩余 ${pct}%`;
-      const cd = formatCountdown(w.reset_at);
+      const cd = resetText(w);
       const clock = formatResetClock(w.reset_at);
-      return `${prefix}${w.label} 剩余 ${pct}% · ${cd} 后重置（${clock}）`;
+      return `${prefix}${w.label} 剩余 ${pct}% · ${cd === "待更新" ? "已到重置时间，待更新" : cd + " 后重置"}（${clock}）`;
     }
 
     function formatUpdated(ts) {
@@ -808,20 +770,12 @@
       const rows = [];
       for (const p of (data?.providers || [])) {
         const shortTag = shortenBadge(p.id, p.badge);
-        if (p.error) {
-          const shortChip = p.id === "codex" ? "Cdx" : p.id === "antigravity" ? "Gem" : p.id === "zhipu" ? "GLM" : p.name.slice(0, 3);
-          rows.push({
-            name: p.name,
-            fullName: p.name,
-            tag: shortTag,
-            color: p.accent || "#94A3B8",
-            chip: shortChip,
-            error: p.error,
-            windows: [],
-          });
-          continue;
-        }
-        const groups = p.groups || [];
+        const groups = p.groups?.length ? p.groups : p.id === "antigravity"
+          ? [{ label: "Gemini" }, { label: "Claude / GPT" }] : [{}];
+        const cached = p.error && p.cached_at;
+        const detail = cached
+          ? `${p.error} · 上次成功 ${new Date(cached * 1000).toLocaleString()}`
+          : p.error;
         groups.forEach((g, idx) => {
           let displayName = p.name;
           let fullName = p.name;
@@ -866,7 +820,8 @@
             tag,
             color,
             chip,
-            error: null,
+            error: detail,
+            cached,
             windows: g.windows || [],
           });
         });
@@ -904,19 +859,6 @@
       }
     }
 
-    function updateStatusDot() {
-      let cls = "status-dot";
-      if (isRefreshing) {
-        cls = "status-dot loading";
-      } else {
-        const hasErr = currentData && Array.isArray(currentData.providers) &&
-          currentData.providers.some(p => Boolean(p.error));
-        if (hasErr) cls = "status-dot warn";
-      }
-      document.getElementById("status-dot").className = cls;
-      document.getElementById("mini-status-dot").className = cls;
-    }
-
     function brandColor(name) {
       switch (name) {
         case "Codex": return "var(--codex)";
@@ -940,6 +882,31 @@
       return `<svg class="service-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="color:var(--brand)">${path}</svg>`;
     }
 
+    function brandMark(r) {
+      return `<span class="brand-mark">${serviceIcon(r.name)}
+        ${r.cached ? `<svg class="cache-clock" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/>
+        </svg>` : ""}</span>`;
+    }
+
+    function metric(win, mini, loading = false) {
+      const pct = win?.remaining_pct == null ? null : Math.max(0, Math.min(100, Number(win.remaining_pct)));
+      const tone = pct == null ? "" : toneClass(pct);
+      const bar = mini ? "" : `<div class="${loading ? "skeleton-line" : "bar-track"}">
+        <div class="bar-fill ${tone}" style="width:${pct ?? 0}%"></div>
+      </div>`;
+      return `${bar}<span class="${mini ? "mini-val" : "gauge-pct"} ${tone}">${pct == null ? "—" : pct + "<small>%</small>"}</span>
+        <span class="reset-time">${loading ? "" : resetText(win, true)}</span>`;
+    }
+
+    function quotaAge(ts) {
+      const minutes = Math.max(0, Math.floor((Date.now() / 1000 - ts) / 60));
+      if (minutes < 1) return "1分钟内";
+      if (minutes < 60) return `${minutes}分钟前`;
+      if (minutes < 1440) return `${Math.floor(minutes / 60)}小时前`;
+      return `${Math.floor(minutes / 1440)}天前`;
+    }
+
     function renderMiniChips(rows) {
       const container = document.getElementById("mini-chips");
       const lines = rows?.length > 4 ? Math.ceil(rows.length / 3) : 1;
@@ -951,18 +918,16 @@
       container.classList.toggle("few", rows.length <= 2);
       container.innerHTML = rows.map(r => {
         const wins = r.windows || [];
-        const details = r.error || wins.map(w => formatGaugeTooltip("", w)).join("\n");
-        const fullTip = [r.fullName || r.name, details].filter(Boolean).join("\n");
-        const metricsHtml = r.error ? '<span class="mini-err">异常</span>' : ["5h", "周"].map(label => {
+        const details = wins.map(w => formatGaugeTooltip("", w)).join("\n");
+        const fullTip = [r.fullName || r.name, r.tag, r.cached && `显示${quotaAge(r.cached)}的额度`, r.error, details].filter(Boolean).join("\n");
+        const metricsHtml = ["5h", "周"].map(label => {
           const win = wins.find(w => w.label === label);
-          if (win?.remaining_pct == null) return '<span class="mini-val">—</span>';
-          const pct = Math.max(0, Math.min(100, Number(win.remaining_pct)));
-          return `<span class="mini-val ${toneClass(pct)}">${pct}<small>%</small></span>`;
+          return metric(win, true);
         }).join("");
         return `
-          <div class="mini-tile" style="--brand:${brandColor(r.name)}" role="group" aria-label="${escapeHtml(fullTip)}" title="${escapeHtml(fullTip)}">
+          <div class="mini-tile${r.error ? " stale" : ""}" style="--brand:${brandColor(r.name)}" role="group" aria-label="${escapeHtml(fullTip)}" title="${escapeHtml(fullTip)}">
             <div class="mini-tile-head" data-name="${escapeHtml(r.name)}">
-              ${serviceIcon(r.name)}
+              ${brandMark(r)}
             </div>
             ${metricsHtml}
           </div>
@@ -978,35 +943,27 @@
     function renderRows(rows, loading = false) {
       renderMiniChips(rows);
       const rowsHtml = rows.map(r => {
-        const tag = r.tag ? `<span class="row-tag" title="${escapeHtml(r.tag)}">${escapeHtml(r.tag)}</span>` : "";
         const gauges = ["5h", "周"].map(label => {
           const win = r.windows?.find(w => w.label === label);
-          const pct = win?.remaining_pct == null ? null : Math.max(0, Math.min(100, Number(win.remaining_pct)));
-          const tone = pct == null ? "" : toneClass(pct);
-          const tip = win ? formatGaugeTooltip(r.fullName !== r.name ? r.fullName : "", win) : "";
+          const tip = [r.error, win && formatGaugeTooltip(r.fullName !== r.name ? r.fullName : "", win)].filter(Boolean).join("\n");
           return `
             <div class="gauge" title="${escapeHtml(tip)}">
-              <span class="gauge-label">${label}</span>
-              <div class="${loading ? "skeleton-line" : "bar-track"}">
-                <div class="bar-fill ${tone}" style="width:${pct ?? 0}%"></div>
-              </div>
-              <span class="gauge-pct ${tone}">${pct == null ? "—" : pct + "<small>%</small>"}</span>
+              ${metric(win, false, loading)}
             </div>`;
         }).join("");
-        const content = r.error
-          ? `<div class="err-chip" title="${escapeHtml(r.error)}">${escapeHtml(r.error)}</div>`
-          : `<div class="gauges">${gauges}</div>`;
+        const title = [r.fullName || r.name, r.tag, r.cached && `显示${quotaAge(r.cached)}的额度`, r.error].filter(Boolean).join("\n");
         return `
-          <div class="board-row" style="--brand:${brandColor(r.name)}">
-            <div class="row-brand" title="${escapeHtml(r.fullName || r.name)}">
-              ${serviceIcon(r.name)}
+          <div class="board-row${r.error ? " failed" : ""}" style="--brand:${brandColor(r.name)}" title="${escapeHtml(title)}">
+            <div class="row-brand">
+              ${brandMark(r)}
               <span class="row-name">${escapeHtml(r.name)}</span>
-              ${tag}
             </div>
-            ${content}
+            <div class="gauges">${gauges}</div>
           </div>`;
       }).join("");
-      document.getElementById("cards").innerHTML = `<div class="quota-board">${rowsHtml}</div>`;
+      document.getElementById("cards").innerHTML = `<div class="quota-board">
+        <div class="legend"><span>服务</span><div><span>5 小时</span><span>周额度</span></div></div>
+        ${rowsHtml}</div>`;
     }
 
     function renderData(data) {
@@ -1015,9 +972,11 @@
         return;
       }
       currentData = data;
-      document.getElementById("updated-text").textContent = formatUpdated(data.fetched_at);
+      const failures = data.providers.filter(p => p.error).length;
+      document.getElementById("updated-text").classList.toggle("warn", failures > 0);
+      document.getElementById("updated-text").textContent = failures === data.providers.length
+        ? "刷新失败" : failures ? "部分失败" : formatUpdated(data.fetched_at);
       renderRows(flattenRows(data));
-      updateStatusDot();
       syncHeight();
     }
 
@@ -1025,20 +984,23 @@
       if (isRefreshing) return;
       isRefreshing = true;
       document.getElementById("btn-refresh").classList.add("spinning");
-      updateStatusDot();
       try {
         const data = await apiPost("/api/refresh");
-        if (data && !data.busy && !data.error) {
-          renderData(data);
-        }
-      } catch (err) {
-        if (!currentData) {
-          document.getElementById("updated-text").textContent = "刷新失败";
-        }
+        if (data?.busy) return;
+        if (!Array.isArray(data?.providers)) throw new Error("刷新失败");
+        renderData(data);
+      } catch {
+        const previous = currentData?.providers || currentSettings.providers.map(id => ({ id, name: id }));
+        renderData({
+          providers: previous.map(p => ({
+            ...p,
+            error: "本地刷新服务无响应",
+            cached_at: p.error ? p.cached_at : currentData?.fetched_at,
+          })),
+        });
       } finally {
         isRefreshing = false;
         document.getElementById("btn-refresh").classList.remove("spinning");
-        updateStatusDot();
       }
     }
 
@@ -1049,7 +1011,6 @@
       refreshTimer = setInterval(doRefresh, ms);
       countdownTimer = setInterval(() => {
         if (currentData) {
-          document.getElementById("updated-text").textContent = formatUpdated(currentData.fetched_at);
           renderData(currentData);
         }
       }, 60 * 1000);

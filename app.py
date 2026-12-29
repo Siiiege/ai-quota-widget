@@ -36,6 +36,7 @@ LOG_PATH = APP_DIR / "widget.log"
 
 WINDOW_TITLE = "AI 额度"
 WINDOW_WIDTH = 316
+CAPSULE_WIDTH = 396
 WINDOW_HEIGHT = 220
 
 DEFAULT_STATE: dict[str, Any] = {
@@ -118,6 +119,20 @@ def load_json(path: Path, default: Any) -> Any:
         return json.loads(path.read_text(encoding="utf-8"))
     except Exception:
         return default
+
+
+def restore_failed_groups(data: dict, cache: dict) -> None:
+    """Keep the last successful windows and their original timestamp on failure."""
+    if not isinstance(cache, dict) or not isinstance(cache.get("providers"), list):
+        return
+    previous = {p.get("id"): p for p in cache["providers"] if isinstance(p, dict)}
+    for item in data["providers"]:
+        old = previous.get(item["id"])
+        if not item.get("error") or not old or not old.get("groups"):
+            continue
+        timestamp = old.get("cached_at") if old.get("error") else cache.get("fetched_at")
+        if timestamp:
+            item.update(groups=old["groups"], cached_at=timestamp)
 
 
 def save_json(path: Path, data: Any) -> None:
@@ -257,10 +272,11 @@ class AppContext:
         rect = get_window_rect(self.hwnd)
         if rect is None:
             return
-        x, y, _, _ = rect
+        x, y, width, _ = rect
         if x <= -10000 or y <= -10000:
             return
-        self.store_position(x, y)
+        # Stored x always refers to the panel, including when closing a wider capsule.
+        self.store_position(x + width - round(WINDOW_WIDTH * get_window_scale(self.hwnd)), y)
 
     def store_position(self, x: int, y: int) -> None:
         with self.state_lock:
@@ -356,24 +372,25 @@ class AppContext:
                 log_error(f"dispose_tray failed: {exc}")
             self._tray_icon = None
 
-    def fit_size_async(self, logical_height: int) -> None:
+    def fit_size_async(self, logical_height: int, wide: bool = False) -> None:
+        width = CAPSULE_WIDTH if wide else WINDOW_WIDTH
         if self.mac:
-            self.mac.dispatch(self.mac.fit_size, max(34, min(720, logical_height)))
+            self.mac.dispatch(self.mac.fit_size, max(34, min(720, logical_height)), width)
             return
         if os.name != "nt" or not self.hwnd:
             return
         scale = get_window_scale(self.hwnd)
-        phys_w = int(round(WINDOW_WIDTH * scale))
+        phys_w = int(round(width * scale))
         phys_h = int(round(max(34, min(720, int(logical_height))) * scale))
-        user32.SetWindowPos(
-            self.hwnd,
-            None,
-            0,
-            0,
-            phys_w,
-            phys_h,
-            SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS,
-        )
+        flags = SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS
+        x = y = 0
+        rect = get_window_rect(self.hwnd)
+        if rect and rect[2] != phys_w and rect[0] > -10000:
+            # Keep the expand button anchored when switching widths near the right edge.
+            x, y = clamp_position(rect[0] + rect[2] - phys_w, rect[1], phys_w, phys_h)
+        else:
+            flags |= SWP_NOMOVE
+        user32.SetWindowPos(self.hwnd, None, x, y, phys_w, phys_h, flags)
 
     def close_async(self) -> None:
         if self.mac:
@@ -592,6 +609,7 @@ def make_handler(ctx: AppContext):
                     return
                 try:
                     data = providers.fetch_all(ctx.config)
+                    restore_failed_groups(data, load_json(CACHE_PATH, {}))
                     save_json(CACHE_PATH, data)
                     self._send_json(200, data)
                 except Exception as exc:
@@ -690,7 +708,7 @@ def make_handler(ctx: AppContext):
                 try:
                     payload = json.loads(body_bytes.decode("utf-8")) if body_bytes else {}
                     height = int(payload.get("height", WINDOW_HEIGHT))
-                    ctx.fit_size_async(height)
+                    ctx.fit_size_async(height, payload.get("wide") is True)
                     self._send_json(200, {"ok": True})
                 except Exception:
                     self._send_json(400, {"ok": False})

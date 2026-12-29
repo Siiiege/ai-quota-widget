@@ -30,7 +30,9 @@ class DesktopTests(unittest.TestCase):
                     context.mac.dispatch.assert_called_with(context.mac.set_topmost, False)
                     for height, expected in ((48, 48), (225, 225), (900, 720), (1, 34)):
                         self.assertTrue(request("fit", {"height": height})["ok"])
-                        context.mac.dispatch.assert_called_with(context.mac.fit_size, expected)
+                        context.mac.dispatch.assert_called_with(context.mac.fit_size, expected, app.WINDOW_WIDTH)
+                    self.assertTrue(request("fit", {"height": 44, "wide": True})["ok"])
+                    context.mac.dispatch.assert_called_with(context.mac.fit_size, 44, app.CAPSULE_WIDTH)
                     self.assertTrue(request("collapse", {"collapsed": True})["collapsed"])
                     self.assertEqual(request("theme", {})["theme"], "light")
                     context.store_position(-30, 40)
@@ -41,6 +43,29 @@ class DesktopTests(unittest.TestCase):
                 finally:
                     server.shutdown()
                     server.server_close()
+
+    def test_refresh_preserves_last_success_per_service(self):
+        good = {"id": "antigravity", "groups": [{"label": "Gemini"}, {"label": "Claude"}]}
+        cache = {"fetched_at": 100, "providers": [good]}
+        for now in (200, 300):
+            failed = {"id": "antigravity", "error": "查询超时", "groups": []}
+            fresh = {"id": "codex", "groups": [{"label": None}]}
+            data = {"fetched_at": now, "providers": [fresh, failed]}
+            app.restore_failed_groups(data, cache)
+            self.assertEqual(failed["groups"], good["groups"])
+            self.assertEqual(failed["cached_at"], 100)
+            self.assertNotIn("cached_at", fresh)
+            cache = data
+        recovered = {"providers": [good.copy()], "fetched_at": 400}
+        app.restore_failed_groups(recovered, cache)
+        self.assertNotIn("cached_at", recovered["providers"][0])
+
+    def test_fetch_errors_are_classified_without_raw_output(self):
+        with patch.object(providers, "_resolve_agy_path", return_value="agy"), \
+                patch("subprocess.run", return_value=Mock(returncode=1, stdout="", stderr="secret: no such host")):
+            self.assertEqual(providers.fetch_antigravity()["error"], "域名解析失败")
+        with patch.object(providers, "_http_get_json", side_effect=urllib.error.URLError(TimeoutError())):
+            self.assertEqual(providers.fetch_zhipu({"zhipu_api_key": "mock"})["error"], "连接超时")
 
     def test_finder_uses_user_local_cli_if_path_is_empty(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -85,8 +110,11 @@ class DesktopTests(unittest.TestCase):
             self.assertEqual(window.level(), ak.NSNormalWindowLevel)
             self.assertEqual(desktop.pin.state(), 0)
             top = ak.NSMaxY(window.frame())
-            for height in (48, 225):
-                desktop.fit_size(height)
+            right = ak.NSMaxX(window.frame())
+            for height, width in ((44, app.CAPSULE_WIDTH), (225, app.WINDOW_WIDTH)):
+                desktop.fit_size(height, width)
+                self.assertEqual(window.frame().size.width, width)
+                self.assertEqual(ak.NSMaxX(window.frame()), right)
                 self.assertEqual(window.frame().size.height, height)
                 self.assertEqual(ak.NSMaxY(window.frame()), top)
             desktop.drag_start()

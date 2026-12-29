@@ -46,6 +46,7 @@ class MacWindow:
 
     def attach(self, window):
         self.native = window.native
+        self.panel_width = self.native.frame().size.width
         self.native.setMovableByWindowBackground_(False)
         self.restore_position()
         self.target = MenuTarget.alloc().init()
@@ -69,6 +70,7 @@ class MacWindow:
         state = self.context.state
         x, top = state.get("x"), state.get("y")
         if isinstance(x, (int, float)) and isinstance(top, (int, float)):
+            x += self.panel_width - frame.size.width
             for screen in ak.NSScreen.screens():
                 if ak.NSPointInRect((x + frame.size.width / 2, top - 16), screen.visibleFrame()):
                     self.native.setFrameTopLeftPoint_((x, top))
@@ -78,18 +80,22 @@ class MacWindow:
 
     def save_position(self):
         frame = self.native.frame()
-        self.context.store_position(round(frame.origin.x), round(ak.NSMaxY(frame)))
+        self.context.store_position(round(ak.NSMaxX(frame) - self.panel_width), round(ak.NSMaxY(frame)))
 
     def set_topmost(self, enabled):
         self.native.setLevel_(ak.NSFloatingWindowLevel if enabled else ak.NSNormalWindowLevel)
         if self.pin is not None:
             self.pin.setState_(int(enabled))
 
-    def fit_size(self, height):
+    def fit_size(self, height, width=None):
         frame = self.native.frame()
         top = ak.NSMaxY(frame)
         screen = self.native.screen() or ak.NSScreen.mainScreen()
         area = screen.visibleFrame()
+        if width is not None and frame.size.width != width:
+            right = min(ak.NSMaxX(frame), ak.NSMaxX(area))
+            frame.origin.x = max(area.origin.x, right - width)
+            frame.size.width = width
         frame.size.height = height
         frame.origin.y = max(area.origin.y, min(top, ak.NSMaxY(area)) - height)
         self.native.setFrame_display_(frame, True)

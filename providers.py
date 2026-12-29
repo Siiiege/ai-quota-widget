@@ -7,6 +7,7 @@ import datetime
 import json
 import os
 import shutil
+import socket
 import ssl
 import subprocess
 import sys
@@ -69,6 +70,42 @@ def _open_request(req: urllib.request.Request, timeout: int):
         context.load_verify_locations(certifi.where())
         return urllib.request.urlopen(req, timeout=timeout, context=context)
     return urllib.request.urlopen(req, timeout=timeout)
+
+
+def _fetch_error(exc: Exception) -> str:
+    reason = getattr(exc, "reason", exc)
+    if isinstance(reason, socket.gaierror):
+        return "域名解析失败"
+    if isinstance(reason, TimeoutError):
+        return "连接超时"
+    if isinstance(reason, ssl.SSLCertVerificationError):
+        return "证书验证失败"
+    if isinstance(reason, ssl.SSLError):
+        return "TLS 连接失败"
+    if isinstance(reason, ConnectionResetError):
+        return "连接被重置"
+    if isinstance(reason, ConnectionRefusedError):
+        return "连接被拒绝"
+    if isinstance(exc, urllib.error.URLError) or isinstance(reason, OSError):
+        code = getattr(reason, "winerror", None) or getattr(reason, "errno", None)
+        return f"网络连接失败 ({code})" if code else "网络连接失败"
+    return f"拉取失败 ({type(exc).__name__})"
+
+
+def _agy_error(proc: subprocess.CompletedProcess) -> str:
+    # Only expose known categories, never CLI output containing account details.
+    text = f"{proc.stderr} {proc.stdout}".lower()
+    for keywords, message in (
+        (("no such host", "could not resolve", "name resolution"), "域名解析失败"),
+        (("timeout", "timed out", "deadline exceeded"), "连接超时"),
+        (("certificate", "x509"), "证书验证失败"),
+        (("connection reset", "forcibly closed"), "连接被重置"),
+        (("connection refused", "actively refused"), "连接被拒绝"),
+        (("not logged in", "unauthenticated", "please login"), "请重新登录 agy"),
+    ):
+        if any(word in text for word in keywords):
+            return message
+    return f"agy 查询失败 ({proc.returncode})"
 
 
 def _http_get_json(url: str, headers: dict[str, str], timeout: int = 15) -> dict[str, Any]:
@@ -203,7 +240,7 @@ def fetch_codex() -> dict[str, Any]:
         base["error"] = f"接口错误 ({exc.code})"
         return base
     except Exception as exc:
-        base["error"] = f"拉取失败: {type(exc).__name__}"
+        base["error"] = _fetch_error(exc)
         return base
 
 
@@ -279,7 +316,7 @@ def fetch_antigravity(config: dict[str, Any] | None = None) -> dict[str, Any]:
             **kwargs,
         )
         if proc.returncode != 0:
-            base["error"] = f"agy 返回错误 ({proc.returncode})"
+            base["error"] = _agy_error(proc)
             return base
 
         payload = _parse_agy_json(proc.stdout)
@@ -345,7 +382,7 @@ def fetch_antigravity(config: dict[str, Any] | None = None) -> dict[str, Any]:
         base["error"] = "查询超时"
         return base
     except Exception as exc:
-        base["error"] = f"拉取失败: {type(exc).__name__}"
+        base["error"] = _fetch_error(exc)
         return base
 
 
@@ -437,7 +474,7 @@ def fetch_zhipu(config: dict[str, Any] | None = None) -> dict[str, Any]:
         base["error"] = f"接口错误 ({exc.code})"
         return base
     except Exception as exc:
-        base["error"] = f"拉取失败: {type(exc).__name__}"
+        base["error"] = _fetch_error(exc)
         return base
 
 
@@ -473,7 +510,7 @@ def fetch_all(config: dict[str, Any] | None = None) -> dict[str, Any]:
                     "badge": "",
                     "accent": "#94A3B8",
                     "groups": [],
-                    "error": f"拉取失败: {type(exc).__name__}",
+                    "error": _fetch_error(exc),
                 }
 
     ordered = [results[k] for k in enabled if k in results]

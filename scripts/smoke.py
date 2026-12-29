@@ -57,8 +57,8 @@ def main():
         initial = request("init")
         assert initial["platform"] == sys.platform and initial["tray_ready"], "Tray unavailable"
         assert initial["cache"]["providers"]
-        for height in (48, 225):
-            assert request("fit", {"height": height})["ok"]
+        for height in (44, 228):
+            assert request("fit", {"height": height, "wide": height == 44})["ok"]
             time.sleep(0.3)
         assert request("pin", {})["on_top"] is False
         assert request("collapse", {"collapsed": True})["collapsed"]
