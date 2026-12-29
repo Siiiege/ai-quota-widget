@@ -24,13 +24,12 @@
 
 ### 下载安装
 
-从 [最新版本](https://github.com/Siiiege/ai-quota-widget/releases/latest) 下载与电脑匹配的文件。Mac 用户可在苹果菜单的“关于本机”中查看芯片或处理器。
+从 [最新版本](https://github.com/Siiiege/ai-quota-widget/releases/latest) 下载与电脑匹配的文件。Mac 下载包同时支持 Apple 芯片和 Intel 处理器。
 
 | 电脑 | 下载文件 | 启动方式 |
 | --- | --- | --- |
 | Windows 10 / 11 x64 | `AI-Quota-Widget.exe` | 放在可写目录中，双击运行。需要 Microsoft Edge WebView2 Runtime |
-| Mac（Apple 芯片，如 M 系列） | `AI-Quota-Widget-macOS-arm64.zip` | 解压，将 `AI-Quota-Widget.app` 拖到“应用程序”，双击打开 |
-| Mac（Intel 处理器） | `AI-Quota-Widget-macOS-x86_64.zip` | 同上 |
+| macOS 通用版 | `AI-Quota-Widget-macOS-universal.zip` | 解压，将 `AI-Quota-Widget.app` 拖到“应用程序”，双击打开 |
 
 Mac 版使用临时签名，未经 Apple Developer ID 签名和公证。首次启动可能被系统拦截，请核对下载来源和发布页的 `SHA256SUMS.txt`，参阅 [Apple 的安全打开说明](https://support.apple.com/zh-cn/102445)。公司管理的电脑请遵循 IT 策略。
 
@@ -38,7 +37,7 @@ Mac 版使用临时签名，未经 Apple Developer ID 签名和公证。首次�
 
 ### 从源码运行
 
-使用 Python 3.11。在仓库根目录执行以下命令。
+在仓库根目录执行以下命令。Windows 使用 Python 3.11，Mac 使用 python.org 的 Python 3.13 通用版。
 
 **Windows**
 
@@ -50,7 +49,7 @@ Mac 版使用临时签名，未经 Apple Developer ID 签名和公证。首次�
 **macOS**
 
 ```bash
-python3.11 -m venv .venv
+python3.13 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 python app.py
@@ -60,7 +59,7 @@ python app.py
 
 本地打包时，先在上述虚拟环境中安装 `pyinstaller==6.22.3`。Windows 运行 `.\build_exe.ps1`，macOS 激活虚拟环境后运行 `bash scripts/build_macos.sh`。产物写入 `dist/`。
 
-[Desktop packages](https://github.com/Siiiege/ai-quota-widget/actions/workflows/desktop.yml) 在推送代码到 `main` 或手动运行时构建三种安装包，运行单元测试并启动打包后的程序。仅修改 Markdown 或 `docs/` 时跳过构建。维护者确认构建通过后，向远程推送新的 `v主版本.次版本.修订号` 标签（例如 `v1.1.0`），三个平台都通过后自动发布 GitHub Release 和 SHA-256 校验文件。
+[Desktop packages](https://github.com/Siiiege/ai-quota-widget/actions/workflows/desktop.yml) 在推送代码到 `main` 或手动运行时构建 Windows 和 macOS 两种安装包，运行单元测试并启动打包后的程序。Mac 包检查每个原生二进制文件是否同时包含 arm64 和 x86_64，默认在 Intel Mac 上运行测试。手动运行时可选 `macos-26` 在 Apple 芯片上测试。仅修改 Markdown 或 `docs/` 时跳过构建。维护者确认构建通过后，向远程推送新的 `v主版本.次版本.修订号` 标签（例如 `v1.1.0`），两个平台都通过后自动发布 GitHub Release 和 SHA-256 校验文件。
 
 ## 数据来源
 
