@@ -18,7 +18,7 @@ jobs:
           - os: windows-latest
             arch: x64
             asset: AI-Quota-Widget.exe
-          - os: macos-15
+          - os: macos-26
             arch: arm64
             asset: AI-Quota-Widget-macOS-arm64.zip
           - os: macos-15-intel
@@ -45,7 +45,7 @@ jobs:
         run: bash scripts/build_macos.sh
       - name: Launch packaged app
         run: python scripts/smoke.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.os }}
           path: dist/${{ matrix.asset }}
@@ -59,7 +59,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           merge-multiple: true
           path: packages

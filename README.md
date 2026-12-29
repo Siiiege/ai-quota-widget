@@ -1,6 +1,6 @@
 # AI Quota Widget
 
-轻量、简洁、无边框的 Windows 11 桌面悬浮小卡片，在一张卡片里平铺显示 **Codex**、**反重力（Antigravity）** 和 **智谱（GLM Coding Plan）** 的 5 小时 / 每周剩余额度与重置倒计时。
+适用于 Windows 和 macOS 的桌面悬浮窗，集中显示 **Codex**、**反重力（Antigravity）** 和 **智谱（GLM Coding Plan）** 的 5 小时 / 每周剩余额度与重置倒计时。
 
 ## 界面预览
 
@@ -13,53 +13,68 @@
 
 ## 特性
 
-- **简洁精致**：Windows 11 原生圆角与柔和阴影 + Edge WebView2 高清渲染，拖动零闪烁。
+- **原生窗口**：Windows 使用 WebView2 和系统托盘，macOS 使用 WebKit 和菜单栏。
 - **深浅双主题**：在设置顶部切换深色 / 浅色高对比度简洁卡片，自动匹配系统边框风格。
 - **双列面板**：四项服务时约 `316 × 225 px`，每项分别展示 5 小时与每周剩余额度。奇数项时最后一项占满一行。
 - **迷你卡片条**：折叠后约 `316 × 48 px`，上排显示 5 小时剩余，下排显示每周剩余。悬停图标可查看名称和重置时间，只有一两项时同时显示名称。
-- **丝滑无卡死**：采用本地随机端口 HTTP + 异步 Win32 API（不依赖 `pywebview` 易死锁的 `js_api`），支持 Pointer Capture 顺滑拖动与窗口置顶。
-- **只读低开销**：每 5 分钟后台并发刷新（调用 `agy` 使用 `CREATE_NO_WINDOW`，不弹黑框），每 60 秒本地更新倒计时。
+- **窗口操作**：支持拖动、置顶和位置记忆。界面通过本机回环地址与后台通信。
+- **只读低开销**：默认每 5 分钟后台并发刷新，每 60 秒本地更新倒计时。
 
 ## 快速开始
 
-### 方式 1：直接运行 `.exe`（推荐）
+### 下载安装
 
-前往 [Releases](../../releases) 下载最新的 `AI-Quota-Widget.exe`，双击即可运行（需要 Windows 10/11 预装的 Edge WebView2 Runtime）。
+从 [最新版本](https://github.com/Siiiege/ai-quota-widget/releases/latest) 下载与电脑匹配的文件。Mac 用户可在苹果菜单的“关于本机”中查看芯片或处理器。
 
-### 方式 2：从源码运行
+| 电脑 | 下载文件 | 启动方式 |
+| --- | --- | --- |
+| Windows 10 / 11 x64 | `AI-Quota-Widget.exe` | 放在可写目录中，双击运行。需要 Microsoft Edge WebView2 Runtime |
+| Mac（Apple 芯片，如 M 系列） | `AI-Quota-Widget-macOS-arm64.zip` | 解压，将 `AI-Quota-Widget.app` 拖到“应用程序”，双击打开 |
+| Mac（Intel 处理器） | `AI-Quota-Widget-macOS-x86_64.zip` | 同上 |
 
-要求：64 位 Python 3.10+（或 [uv](https://docs.astral.sh/uv/)）。
+Mac 版使用临时签名，未经 Apple Developer ID 签名和公证。首次启动可能被系统拦截，请核对下载来源和发布页的 `SHA256SUMS.txt`，参阅 [Apple 的安全打开说明](https://support.apple.com/zh-cn/102445)。公司管理的电脑请遵循 IT 策略。
 
-1. 克隆仓库并运行一键安装脚本：
-   ```powershell
-   git clone git@github.com:Siiiege/ai-quota-widget.git
-   cd ai-quota-widget
-   .\setup.bat
-   ```
-2. 双击 `launch.vbs` 即可无黑框静默启动。
+更新前先从系统托盘或菜单栏退出旧版。Windows 用户替换原目录的 EXE 即可，Mac 用户替换应用程序即可。请保留原有配置文件。
 
-### 自行打包 `.exe`
+### 从源码运行
+
+使用 Python 3.11。在仓库根目录执行以下命令。
+
+**Windows**
 
 ```powershell
-.\.venv\Scripts\pip install pyinstaller
-.\build_exe.ps1
+.\setup.bat
+.\launch.vbs
 ```
 
-产物位于 `dist\AI-Quota-Widget.exe`。
+**macOS**
 
-## 数据来源（纯本地只读）
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python app.py
+```
 
-程序不会修改任何客户端配置，也不会将你的凭据写入缓存或上传到第三方服务器：
+### 构建和发布
+
+本地打包时，先在上述虚拟环境中安装 `pyinstaller==6.22.3`。Windows 运行 `.\build_exe.ps1`，macOS 激活虚拟环境后运行 `bash scripts/build_macos.sh`。产物写入 `dist/`。
+
+[Desktop packages](https://github.com/Siiiege/ai-quota-widget/actions/workflows/desktop.yml) 在推送代码到 `main` 或手动运行时构建三种安装包，运行单元测试并启动打包后的程序。仅修改 Markdown 或 `docs/` 时跳过构建。维护者确认构建通过后，向远程推送新的 `v主版本.次版本.修订号` 标签（例如 `v1.1.0`），三个平台都通过后自动发布 GitHub Release 和 SHA-256 校验文件。
+
+## 数据来源
+
+程序从本机读取配置，通过对应服务的接口或本地 CLI 查询额度，不修改客户端配置。
 
 | 平台 | 读取方式 | 备注 |
 | --- | --- | --- |
 | **Codex** | `~/.codex/auth.json` | 401 时仅在内存尝试 refresh token（必要时回退 `~/.cc-switch/codex_oauth_auth.json`），不回写原文件 |
-| **反重力（Antigravity）** | `agy usage --json` | 自动查找 `%LOCALAPPDATA%\agy\bin\agy.exe` 或 `PATH` 中的 `agy` |
+| **反重力（Antigravity）** | `agy usage --json` | Windows 查找 `%LOCALAPPDATA%\agy\bin\agy.exe` 和 PATH。macOS 查找 PATH、`~/.local/bin`、Homebrew 等常见路径，访达启动时可能无法读取终端的 PATH |
 | **智谱（GLM Coding Plan）** | 按优先级：`config.json` → `ZHIPU_API_KEY` → `BIGMODEL_API_KEY` → `~/.zcode/v2/provider_config.json` | 国际版（Z.ai）可在 `config.json` 中将 `zhipu_usage_url` 设为 `https://api.z.ai/api/monitor/usage/quota/limit` |
 
 ## 可选配置（`config.json`）
 
-如需隐藏某家卡片、自定义刷新间隔或单独填写智谱 Key，可复制 `config.example.json` 为 `config.json`（与 `app.py` 或 `AI-Quota-Widget.exe` 同目录）：
+如需隐藏某家卡片、自定义刷新间隔或单独填写智谱 Key，可复制 `config.example.json` 为 `config.json`。Windows 版放在 `app.py` 或 EXE 同目录。Mac 版首次运行后，在访达按 ⇧⌘G 前往 `~/Library/Application Support/AI-Quota-Widget/`，配置、状态和缓存均在此目录。若已有配置，直接编辑并重启应用。
 
 ```json
 {
@@ -74,11 +89,12 @@
 ## 交互说明
 
 - **拖动与折叠**：按住顶部标题栏（或迷你条空白处）拖动，关闭时自动记住位置；双击拖动区或点击折叠/展开按钮在完整卡片与迷你卡片条之间切换。
-- **不占任务栏 / 系统托盘**：启动后不会占用任务栏主位；点右上角 `—` 收起到右下角系统托盘（隐藏图标区），左键托盘图标随时显示或隐藏，右键托盘图标可切换置顶或退出。
+- **Windows 系统托盘**：启动后不会占用任务栏主位；点右上角 `—` 收起到右下角系统托盘（隐藏图标区），左键托盘图标随时显示或隐藏，右键托盘图标可切换置顶或退出。
+- **macOS 菜单栏**：点击右上角 `—` 隐藏窗口，从菜单栏“AI 额度”可恢复窗口、切换置顶或退出。
 - **悬停提示**：鼠标悬停任意进度条或迷你卡片可查看精确重置倒计时与本地重置时间。
 - **右上角图标**：折叠为迷你卡片条 / 立即刷新 / 设置 / 收起到托盘 / 退出。设置顶部可切换置顶（默认开启）和主题，点击即生效。
 - **轻量设置**：可选择要显示的服务，并将自动刷新间隔设为 1–60 分钟；设置保存在本机 `config.json`，密钥仍从原有配置或环境变量读取。
-- **开机自启**：按 `Win + R` 输入 `shell:startup`，将 `launch.vbs` 或 `AI-Quota-Widget.exe` 的快捷方式放入该目录即可。
+- **Windows 开机自启**：按 `Win + R` 输入 `shell:startup`，将 `launch.vbs` 或 `AI-Quota-Widget.exe` 的快捷方式放入该目录即可。
 
 ## 隐私与免责声明
 

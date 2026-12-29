@@ -63,3 +63,46 @@ class DesktopTests(unittest.TestCase):
                 self.assertIsNone(mac_window.lock_instance(Path(directory)))
             with mac_window.lock_instance(Path(directory)):
                 pass
+
+    @unittest.skipUnless(sys.platform == "darwin", "Cocoa only")
+    def test_native_mac_window_and_menu(self):
+        import AppKit as ak
+        from mac_window import MacWindow
+
+        application = ak.NSApplication.sharedApplication()
+        previous_policy = application.activationPolicy()
+        context = Mock(state=dict(app.DEFAULT_STATE))
+        window = ak.NSWindow.alloc().initWithContentRect_styleMask_backing_defer_(
+            ((100, 100), (316, 225)), ak.NSWindowStyleMaskBorderless, ak.NSBackingStoreBuffered, False
+        )
+        window.setReleasedWhenClosed_(False)
+        desktop = MacWindow(context)
+        try:
+            desktop.attach(Mock(native=window))
+            self.assertTrue(context._tray_ready)
+            self.assertEqual(window.level(), ak.NSFloatingWindowLevel)
+            desktop.set_topmost(False)
+            self.assertEqual(window.level(), ak.NSNormalWindowLevel)
+            self.assertEqual(desktop.pin.state(), 0)
+            top = ak.NSMaxY(window.frame())
+            for height in (48, 225):
+                desktop.fit_size(height)
+                self.assertEqual(window.frame().size.height, height)
+                self.assertEqual(ak.NSMaxY(window.frame()), top)
+            desktop.drag_start()
+            desktop.drag_end()
+            context.store_position.assert_called_once()
+            x, y = context.store_position.call_args.args
+            context.state.update(x=x, y=y)
+            window.setFrameOrigin_((20, 20))
+            desktop.restore_position()
+            self.assertAlmostEqual(ak.NSMaxY(window.frame()), y, delta=1)
+            window.orderFrontRegardless()
+            desktop.target.toggleWindow_(None)
+            self.assertFalse(window.isVisible())
+            desktop.target.toggleWindow_(None)
+            self.assertTrue(window.isVisible())
+        finally:
+            desktop.dispose()
+            window.close()
+            application.setActivationPolicy_(previous_policy)
