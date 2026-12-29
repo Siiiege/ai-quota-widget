@@ -21,6 +21,7 @@
       --btn-active-fg: #60a5fa;
       --close-hover: rgba(244, 63, 94, 0.18);
       --close-hover-fg: #fb7185;
+      --high-text: #34d399;
       --warn-text: #fbbf24;
       --danger-text: #fb7185;
       --bar-high: linear-gradient(90deg, #34d399, #10b981);
@@ -50,6 +51,7 @@
       --btn-active-fg: #2563eb;
       --close-hover: rgba(244, 63, 94, 0.12);
       --close-hover-fg: #e11d48;
+      --high-text: #059669;
       --warn-text: #d97706;
       --danger-text: #e11d48;
       --bar-high: linear-gradient(90deg, #10b981, #059669);
@@ -96,8 +98,8 @@
     }
 
     body.collapsed #app {
-      padding: 5px 8px;
-      gap: 0;
+      padding: 0;
+      background: var(--surface);
     }
 
     body.collapsed .header,
@@ -106,25 +108,27 @@
       display: none !important;
     }
 
-    /* Mini capsule bar (collapsed mode) */
+    /* Compact quota table */
     #mini-bar {
       display: none;
-      align-items: center;
-      gap: 6px;
-      height: 28px;
+      padding: 5px 4px;
     }
 
     body.collapsed #mini-bar {
       display: flex;
     }
 
+    html[data-theme="light"] #app {
+      --high-text: #047857;
+      --warn-text: #a04b06;
+      --danger-text: #be123c;
+    }
+
     .mini-drag {
       flex: 1;
       min-width: 0;
-      height: 100%;
       display: flex;
-      align-items: center;
-      gap: 7px;
+      align-items: stretch;
       cursor: grab;
       touch-action: none;
     }
@@ -136,85 +140,101 @@
     .mini-chips {
       flex: 1;
       min-width: 0;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      overflow: hidden;
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
     }
 
-    .mini-chip {
-      flex: 1;
+    .mini-labels, .mini-tile {
+      display: grid;
+      grid-template-rows: repeat(2, 19px);
+      align-items: center;
+      justify-content: center;
       min-width: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
     }
 
-    .mini-chip-top {
-      display: flex;
-      align-items: center;
-      gap: 3px;
-      line-height: 1;
-      white-space: nowrap;
-    }
-
-    .mini-dot {
-      width: 5px;
-      height: 5px;
-      border-radius: 999px;
-      flex-shrink: 0;
-    }
-
-    .mini-label {
-      font-size: 10.5px;
-      font-weight: 500;
+    .mini-labels {
+      width: 22px;
       color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .mini-tile {
+      grid-template-columns: 17px 36px;
+      column-gap: 3px;
+      text-align: right;
+    }
+
+    .mini-chips.few .mini-tile {
+      grid-template-columns: auto 36px;
+      column-gap: 12px;
+    }
+
+    .mini-chips.few .mini-tile-head::after {
+      content: attr(data-name);
+      margin-left: 5px;
+      max-width: 52px;
+      white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      font-weight: 600;
     }
 
-    .mini-pct {
-      margin-left: auto;
-      font-size: 11px;
-      font-weight: 700;
+    .mini-tile + .mini-tile {
+      border-left: 1px solid var(--track);
+    }
+
+    .mini-tile-head {
+      grid-row: 1 / 3;
+      display: flex;
+      align-items: center;
+    }
+
+    .service-icon {
+      width: 17px;
+      height: 17px;
+      flex: none;
+    }
+
+    .mini-val {
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 650;
       font-variant-numeric: tabular-nums;
-      color: var(--text);
     }
 
-    .mini-pct.mid { color: var(--warn-text); }
-    .mini-pct.low { color: var(--danger-text); }
-
-    .mini-bars {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 2px;
+    .mini-val small {
+      font-size: 11px;
+      margin-left: 1px;
     }
 
-    .mini-bars.single {
-      grid-template-columns: 1fr;
+    .mini-val.high { color: var(--text); }
+    .mini-val.mid { color: var(--warn-text); }
+    .mini-val.low { color: var(--danger-text); }
+
+    .mini-err {
+      grid-row: 1 / 3;
+      font-weight: 600;
+      color: var(--danger-text);
     }
 
-    .mini-track {
-      height: 2.5px;
-      border-radius: 999px;
-      background: var(--track);
-      overflow: hidden;
+    .mini-side {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      align-items: center;
     }
 
-    .mini-fill {
-      height: 100%;
-      border-radius: 999px;
-      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    #btn-expand {
+      height: 22px;
+      background: var(--pill-bg);
     }
 
-    .mini-fill.high { background: var(--bar-high); }
-    .mini-fill.mid { background: var(--bar-mid); }
-    .mini-fill.low { background: var(--bar-low); }
-
-    .expand-btn {
-      width: 24px;
-      height: 24px;
-      flex-shrink: 0;
+    #btn-expand:hover {
+      background: var(--btn-active);
+      color: var(--btn-active-fg);
     }
 
     /* Header (expanded mode) */
@@ -276,8 +296,8 @@
     }
 
     .updated {
-      font-size: 10.5px;
-      color: var(--text-muted);
+      font-size: 11px;
+      color: var(--text-secondary);
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
       overflow: hidden;
@@ -341,36 +361,31 @@
       to { transform: rotate(360deg); }
     }
 
-    /* Compact Single-Board Card */
+    /* Service grid */
     .cards {
       display: flex;
       flex-direction: column;
     }
 
     .quota-board {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 11px;
-      box-shadow: var(--shadow);
-      overflow: hidden;
-      transition: background 0.16s ease, border-color 0.16s ease;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
     }
 
     .board-row {
       display: grid;
-      grid-template-columns: 84px 1fr;
-      gap: 10px;
-      align-items: center;
-      min-height: 40px;
-      padding: 6px 11px;
+      grid-template-rows: 20px 40px;
+      gap: 6px;
+      padding: 9px 10px;
+      background: var(--surface);
+      border-radius: 12px;
+      min-width: 0;
+      grid-template-columns: minmax(0, 1fr);
     }
 
-    .board-row + .board-row {
-      border-top: 1px solid var(--divider);
-    }
-
-    .board-row.err-row {
-      grid-template-columns: 84px 1fr;
+    .board-row:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
     }
 
     .row-brand {
@@ -378,13 +393,6 @@
       align-items: center;
       gap: 5px;
       min-width: 0;
-    }
-
-    .brand-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 999px;
-      flex-shrink: 0;
     }
 
     .row-name {
@@ -397,52 +405,35 @@
     }
 
     .row-tag {
-      font-size: 9.5px;
-      font-weight: 600;
-      letter-spacing: 0.02em;
-      padding: 1px 4px;
-      border-radius: 4px;
-      background: var(--pill-bg);
-      color: var(--pill-text);
-      line-height: 1.25;
+      margin-left: auto;
+      max-width: 40%;
+      font-size: 11px;
+      color: var(--text-secondary);
       white-space: nowrap;
-      flex-shrink: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .gauges {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      min-width: 0;
-    }
-
-    .gauges.single {
-      grid-template-columns: 1fr;
+      grid-template-rows: repeat(2, 1fr);
     }
 
     .gauge {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      min-width: 0;
-    }
-
-    .gauge-top {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 4px;
-      line-height: 1.1;
+      display: grid;
+      grid-template-columns: 15px 1fr 36px;
+      align-items: center;
+      gap: 5px;
     }
 
     .gauge-label {
-      font-size: 10px;
-      font-weight: 500;
-      color: var(--text-muted);
+      font-size: 11px;
+      color: var(--text-secondary);
     }
 
     .gauge-pct {
-      font-size: 11.5px;
+      text-align: right;
+      font-size: 12px;
       font-weight: 650;
       font-variant-numeric: tabular-nums;
       color: var(--text);
@@ -453,7 +444,7 @@
 
     .bar-track {
       width: 100%;
-      height: 4.5px;
+      height: 5px;
       border-radius: 999px;
       background: var(--track);
       overflow: hidden;
@@ -466,17 +457,18 @@
       transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .bar-fill.high { background: var(--bar-high); }
-    .bar-fill.mid { background: var(--bar-mid); }
-    .bar-fill.low { background: var(--bar-low); }
+    .bar-fill.high { background: var(--high-text); }
+    .bar-fill.mid { background: var(--warn-text); }
+    .bar-fill.low { background: var(--danger-text); }
 
     .err-chip {
+      align-self: center;
       padding: 3px 8px;
       border-radius: 6px;
       background: var(--err-bg);
       border: 1px solid var(--err-border);
       color: var(--err-text);
-      font-size: 10.5px;
+      font-size: 11px;
       line-height: 1.25;
       white-space: nowrap;
       overflow: hidden;
@@ -506,7 +498,7 @@
     }
 
     .settings-section { display: flex; flex-direction: column; gap: 6px; }
-    .settings-label { color: var(--text-secondary); font-size: 10.5px; font-weight: 600; }
+    .settings-label { color: var(--text-secondary); font-size: 11px; font-weight: 600; }
     .provider-option {
       min-height: 30px;
       display: flex;
@@ -529,7 +521,7 @@
       color: var(--text);
       font: inherit;
     }
-    .settings-error { min-height: 14px; color: var(--danger-text); font-size: 10.5px; }
+    .settings-error { min-height: 14px; color: var(--danger-text); font-size: 11px; }
     .settings-actions { display: flex; justify-content: flex-end; gap: 6px; }
     .settings-action {
       height: 27px;
@@ -561,17 +553,23 @@
 </head>
 <body>
   <div id="app">
-    <!-- Collapsed mini capsule bar -->
+    <!-- Collapsed mini tile bar -->
     <div id="mini-bar">
-      <div id="mini-drag" class="mini-drag" title="拖动位置 · 双击展开卡片">
-        <span id="mini-status-dot" class="status-dot loading"></span>
+      <div id="mini-drag" class="mini-drag" title="拖动位置 · 双击展开完整卡片">
+        <div class="mini-labels">
+          <span>5h</span>
+          <span>周</span>
+        </div>
         <div id="mini-chips" class="mini-chips"></div>
       </div>
-      <button id="btn-expand" class="icon-btn expand-btn" type="button" title="展开卡片" aria-label="展开卡片">
-        <svg viewBox="0 0 24 24">
-          <path d="m6 9 6 6 6-6" />
-        </svg>
-      </button>
+      <div class="mini-side">
+        <span id="mini-status-dot" class="status-dot loading" title="刷新状态"></span>
+        <button id="btn-expand" class="icon-btn expand-btn" type="button" title="展开完整卡片" aria-label="展开完整卡片">
+          <svg viewBox="0 0 24 24">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
+      </div>
     </div>
 
     <!-- Expanded header -->
@@ -599,18 +597,6 @@
             <path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 1 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 1 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 1 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z" />
           </svg>
         </button>
-        <button id="btn-pin" class="icon-btn active" type="button" title="切换窗口置顶">
-          <svg viewBox="0 0 24 24">
-            <path d="M12 17v5" />
-            <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
-          </svg>
-        </button>
-        <button id="btn-theme" class="icon-btn" type="button" title="切换深浅色主题">
-          <svg id="theme-icon" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="4" />
-            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-          </svg>
-        </button>
         <button id="btn-min" class="icon-btn" type="button" title="收起到托盘">
           <svg viewBox="0 0 24 24">
             <path d="M5 12h14" />
@@ -630,7 +616,19 @@
     <!-- Settings panel -->
     <section id="settings-panel" class="settings-panel" aria-label="设置">
       <div class="settings-heading">
-        <span>设置</span>
+        <span style="margin-right:auto">设置</span>
+        <button id="btn-pin" class="icon-btn active" type="button" title="切换窗口置顶">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 17v5" />
+            <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+          </svg>
+        </button>
+        <button id="btn-theme" class="icon-btn" type="button" title="切换深浅色主题">
+          <svg id="theme-icon" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+        </button>
         <button id="btn-settings-close" class="icon-btn" type="button" title="返回额度" aria-label="返回额度">×</button>
       </div>
       <div class="settings-section">
@@ -879,90 +877,83 @@
       document.getElementById("mini-status-dot").className = cls;
     }
 
+    function serviceIcon(name) {
+      const icons = {
+        Codex: '<rect x="2" y="3" width="20" height="18" rx="5"/><path d="m7 9 3 3-3 3m6 0h4"/>',
+        Gemini: '<path fill="currentColor" stroke="none" d="M12 0Q13 11 24 12Q13 13 12 24Q11 13 0 12Q11 11 12 0"/>',
+        Claude: '<path d="M12 2v20M2 12h20M7 3.34l10 17.32M3.34 7l17.32 10M17 3.34 7 20.66M20.66 7 3.34 17"/>',
+        "智谱": '<path d="M3 5h18L3 19h18M3 10h6m6 4h6"/>',
+      };
+      const color = { Codex: "#10b981", Gemini: "#5096ff", Claude: "#e68255", "智谱": "#9381fa" }[name];
+      const path = Object.hasOwn(icons, name) ? icons[name] : '<circle cx="12" cy="12" r="8"/>';
+      return `<svg class="service-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="color:${color || "inherit"}">${path}</svg>`;
+    }
+
     function renderMiniChips(rows) {
       const container = document.getElementById("mini-chips");
       if (!rows || !rows.length) {
-        container.innerHTML = `<span class="mini-label">加载中…</span>`;
+        container.innerHTML = `<span>加载中…</span>`;
         return;
       }
+      container.classList.toggle("few", rows.length <= 2);
       container.innerHTML = rows.map(r => {
-        if (r.error) {
-          return `
-            <div class="mini-chip" title="${escapeHtml(`${r.fullName}：${r.error}`)}">
-              <div class="mini-chip-top">
-                <span class="mini-dot" style="background:${escapeHtml(r.color)}"></span>
-                <span class="mini-label">${escapeHtml(r.chip)}</span>
-                <span class="mini-pct low">!</span>
-              </div>
-              <div class="mini-bars single">
-                <div class="mini-track"><div class="mini-fill low" style="width:100%"></div></div>
-              </div>
-            </div>
-          `;
-        }
         const wins = r.windows || [];
-        const primary = wins[0];
-        const primaryPct = primary ? Math.max(0, Math.min(100, Number(primary.remaining_pct ?? 0))) : 0;
-        const primaryTone = toneClass(primaryPct);
-        const tooltipLines = wins.map(w => formatGaugeTooltip("", w)).join("\n");
-        const fullTip = `${r.fullName}${tooltipLines ? "\n" + tooltipLines : ""}`;
-        const barsHtml = wins.slice(0, 2).map(w => {
-          const pct = Math.max(0, Math.min(100, Number(w.remaining_pct ?? 0)));
-          return `<div class="mini-track"><div class="mini-fill ${toneClass(pct)}" style="width:${pct}%"></div></div>`;
+        const details = r.error || wins.map(w => formatGaugeTooltip("", w)).join("\n");
+        const fullTip = [r.fullName || r.name, details].filter(Boolean).join("\n");
+        const metricsHtml = r.error ? '<span class="mini-err">异常</span>' : ["5h", "周"].map(label => {
+          const win = wins.find(w => w.label === label);
+          if (win?.remaining_pct == null) return '<span class="mini-val">—</span>';
+          const pct = Math.max(0, Math.min(100, Number(win.remaining_pct)));
+          return `<span class="mini-val ${toneClass(pct)}">${pct}<small>%</small></span>`;
         }).join("");
         return `
-          <div class="mini-chip" title="${escapeHtml(fullTip)}">
-            <div class="mini-chip-top">
-              <span class="mini-dot" style="background:${escapeHtml(r.color)}"></span>
-              <span class="mini-label">${escapeHtml(r.chip)}</span>
-              <span class="mini-pct ${primaryTone === "high" ? "" : primaryTone}">${primaryPct}%</span>
+          <div class="mini-tile" role="group" aria-label="${escapeHtml(fullTip)}" title="${escapeHtml(fullTip)}">
+            <div class="mini-tile-head" data-name="${escapeHtml(r.name)}">
+              ${serviceIcon(r.name)}
             </div>
-            <div class="mini-bars${wins.length === 1 ? " single" : ""}">${barsHtml}</div>
+            ${metricsHtml}
           </div>
         `;
       }).join("");
     }
 
     function renderSkeleton() {
-      const placeholders = [
-        { name: "Codex", color: "#10B981", chip: "Cdx" },
-        { name: "Gemini", color: "#60A5FA", chip: "Gem" },
-        { name: "Claude", color: "#38BDF8", chip: "Cld" },
-        { name: "智谱", color: "#818CF8", chip: "GLM" },
-      ];
-      const rowsHtml = placeholders.map(p => `
-        <div class="board-row">
-          <div class="row-brand">
-            <span class="brand-dot" style="background:${p.color}"></span>
-            <span class="row-name">${p.name}</span>
-          </div>
-          <div class="gauges">
-            <div class="gauge">
-              <div class="gauge-top"><span class="gauge-label">5h</span><div class="skeleton-line" style="width:24px;height:8px"></div></div>
-              <div class="skeleton-line"></div>
-            </div>
-            <div class="gauge">
-              <div class="gauge-top"><span class="gauge-label">周</span><div class="skeleton-line" style="width:24px;height:8px"></div></div>
-              <div class="skeleton-line"></div>
-            </div>
-          </div>
-        </div>
-      `).join("");
-      document.getElementById("cards").innerHTML = `<div class="quota-board">${rowsHtml}</div>`;
-      document.getElementById("mini-chips").innerHTML = placeholders.map(p => `
-        <div class="mini-chip">
-          <div class="mini-chip-top">
-            <span class="mini-dot" style="background:${p.color}"></span>
-            <span class="mini-label">${p.chip}</span>
-            <span class="mini-pct" style="color:var(--text-muted)">--</span>
-          </div>
-          <div class="mini-bars">
-            <div class="mini-track"></div>
-            <div class="mini-track"></div>
-          </div>
-        </div>
-      `).join("");
+      renderRows(["Codex", "Gemini", "Claude", "智谱"].map(name => ({ name })), true);
       syncHeight();
+    }
+
+    function renderRows(rows, loading = false) {
+      renderMiniChips(rows);
+      const rowsHtml = rows.map(r => {
+        const tag = r.tag ? `<span class="row-tag" title="${escapeHtml(r.tag)}">${escapeHtml(r.tag)}</span>` : "";
+        const gauges = ["5h", "周"].map(label => {
+          const win = r.windows?.find(w => w.label === label);
+          const pct = win?.remaining_pct == null ? null : Math.max(0, Math.min(100, Number(win.remaining_pct)));
+          const tone = pct == null ? "" : toneClass(pct);
+          const tip = win ? formatGaugeTooltip(r.fullName !== r.name ? r.fullName : "", win) : "";
+          return `
+            <div class="gauge" title="${escapeHtml(tip)}">
+              <span class="gauge-label">${label}</span>
+              <div class="${loading ? "skeleton-line" : "bar-track"}">
+                <div class="bar-fill ${tone}" style="width:${pct ?? 0}%"></div>
+              </div>
+              <span class="gauge-pct ${tone}">${pct == null ? "—" : pct + "%"}</span>
+            </div>`;
+        }).join("");
+        const content = r.error
+          ? `<div class="err-chip" title="${escapeHtml(r.error)}">${escapeHtml(r.error)}</div>`
+          : `<div class="gauges">${gauges}</div>`;
+        return `
+          <div class="board-row">
+            <div class="row-brand" title="${escapeHtml(r.fullName || r.name)}">
+              ${serviceIcon(r.name)}
+              <span class="row-name">${escapeHtml(r.name)}</span>
+              ${tag}
+            </div>
+            ${content}
+          </div>`;
+      }).join("");
+      document.getElementById("cards").innerHTML = `<div class="quota-board">${rowsHtml}</div>`;
     }
 
     function renderData(data) {
@@ -972,54 +963,7 @@
       }
       currentData = data;
       document.getElementById("updated-text").textContent = formatUpdated(data.fetched_at);
-
-      const rows = flattenRows(data);
-      renderMiniChips(rows);
-
-      const rowsHtml = rows.map(r => {
-        const tagHtml = r.tag ? `<span class="row-tag">${escapeHtml(r.tag)}</span>` : "";
-        if (r.error) {
-          return `
-            <div class="board-row err-row" title="${escapeHtml(`${r.fullName}：${r.error}`)}">
-              <div class="row-brand">
-                <span class="brand-dot" style="background:${escapeHtml(r.color)}"></span>
-                <span class="row-name">${escapeHtml(r.name)}</span>
-                ${tagHtml}
-              </div>
-              <div class="err-chip">${escapeHtml(r.error)}</div>
-            </div>
-          `;
-        }
-        const wins = r.windows || [];
-        const gaugesHtml = wins.map(w => {
-          const pct = Math.max(0, Math.min(100, Number(w.remaining_pct ?? 0)));
-          const tone = toneClass(pct);
-          const tip = formatGaugeTooltip(r.fullName !== r.name ? r.fullName : "", w);
-          return `
-            <div class="gauge" title="${escapeHtml(tip)}">
-              <div class="gauge-top">
-                <span class="gauge-label">${escapeHtml(w.label)}</span>
-                <span class="gauge-pct ${tone === "high" ? "" : tone}">${pct}%</span>
-              </div>
-              <div class="bar-track">
-                <div class="bar-fill ${tone}" style="width:${pct}%"></div>
-              </div>
-            </div>
-          `;
-        }).join("");
-        return `
-          <div class="board-row">
-            <div class="row-brand" title="${escapeHtml(r.fullName)}">
-              <span class="brand-dot" style="background:${escapeHtml(r.color)}"></span>
-              <span class="row-name">${escapeHtml(r.name)}</span>
-              ${tagHtml}
-            </div>
-            <div class="gauges${wins.length === 1 ? " single" : ""}">${gaugesHtml}</div>
-          </div>
-        `;
-      }).join("");
-
-      document.getElementById("cards").innerHTML = `<div class="quota-board">${rowsHtml}</div>`;
+      renderRows(flattenRows(data));
       updateStatusDot();
       syncHeight();
     }
