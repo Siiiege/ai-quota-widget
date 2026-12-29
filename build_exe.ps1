@@ -1,7 +1,9 @@
+param([string]$PythonPath = "$PSScriptRoot\.venv\Scripts\python.exe")
+
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
-$py = Join-Path $PSScriptRoot ".venv\Scripts\python.exe"
+$py = $PythonPath
 if (-not (Test-Path $py)) {
   throw "Missing .venv. Run setup.bat first."
 }
@@ -18,4 +20,5 @@ if (-not (Test-Path $py)) {
   --hidden-import pythonnet `
   app.py
 
+if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed ($LASTEXITCODE)" }
 Write-Host "Build complete: dist\AI-Quota-Widget.exe" -ForegroundColor Green

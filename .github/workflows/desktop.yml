@@ -1,0 +1,88 @@
+name: Desktop packages
+on:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            arch: x64
+            asset: AI-Quota-Widget.exe
+          - os: macos-15
+            arch: arm64
+            asset: AI-Quota-Widget-macOS-arm64.zip
+          - os: macos-15-intel
+            arch: x64
+            asset: AI-Quota-Widget-macOS-x86_64.zip
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          architecture: ${{ matrix.arch }}
+          cache: pip
+      - run: python -m pip install -r requirements.txt pyinstaller==6.22.3 psutil
+      - run: python -m unittest discover -s tests -v
+      - name: Build Windows
+        if: runner.os == 'Windows'
+        run: ./build_exe.ps1 -PythonPath (Get-Command python).Source
+      - name: Build macOS
+        if: runner.os == 'macOS'
+        run: bash scripts/build_macos.sh
+      - name: Launch packaged app
+        run: python scripts/smoke.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.os }}
+          path: dist/${{ matrix.asset }}
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          merge-multiple: true
+          path: packages
+      - name: Publish all three builds
+        working-directory: packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          files=(AI-Quota-Widget.exe AI-Quota-Widget-macOS-arm64.zip AI-Quota-Widget-macOS-x86_64.zip)
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+          cat > notes.md <<'EOF'
+          | 系统 | 下载文件 |
+          | --- | --- |
+          | Windows x64 | AI-Quota-Widget.exe |
+          | Mac（Apple 芯片） | AI-Quota-Widget-macOS-arm64.zip |
+          | Mac（Intel） | AI-Quota-Widget-macOS-x86_64.zip |
+
+          Windows 需要 WebView2。Mac 解压后将应用移到“应用程序”目录，配置保存在用户的 Library/Application Support/AI-Quota-Widget 下。
+          macOS 构建仅使用临时签名，未经 Apple 公证，系统可能阻止首次打开。请先核对 SHA256SUMS.txt。
+          EOF
+          gh release create "$TAG" --verify-tag --draft --title "AI Quota Widget $TAG" --notes-file notes.md "${files[@]}" SHA256SUMS.txt
+          gh release edit "$TAG" --draft=false

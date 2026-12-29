@@ -7,7 +7,9 @@ import datetime
 import json
 import os
 import shutil
+import ssl
 import subprocess
+import sys
 import time
 import urllib.error
 import urllib.parse
@@ -58,9 +60,20 @@ def _iso_to_unix(ts: str | None) -> int | None:
         return None
 
 
+def _open_request(req: urllib.request.Request, timeout: int):
+    # A bundled Python on macOS cannot rely on the build machine's OpenSSL paths.
+    if sys.platform == "darwin":
+        import certifi
+
+        context = ssl.create_default_context()
+        context.load_verify_locations(certifi.where())
+        return urllib.request.urlopen(req, timeout=timeout, context=context)
+    return urllib.request.urlopen(req, timeout=timeout)
+
+
 def _http_get_json(url: str, headers: dict[str, str], timeout: int = 15) -> dict[str, Any]:
     req = urllib.request.Request(url, headers=headers, method="GET")
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    with _open_request(req, timeout=timeout) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
 
@@ -101,7 +114,7 @@ def _refresh_openai_token(refresh_token: str) -> str | None:
         },
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=15) as resp:
+    with _open_request(req, timeout=15) as resp:
         data = json.loads(resp.read().decode("utf-8"))
     tok = data.get("access_token")
     return str(tok) if tok else None
@@ -195,6 +208,17 @@ def fetch_codex() -> dict[str, Any]:
 
 
 def _resolve_agy_path() -> str | None:
+    if sys.platform == "darwin":
+        # Finder launches do not inherit the user's interactive shell PATH.
+        candidates = [
+            HOME / ".local/bin/agy", HOME / ".agy/bin/agy",
+            HOME / ".antigravity/antigravity/bin/agy",
+            Path("/opt/homebrew/bin/agy"), Path("/usr/local/bin/agy"),
+            Path("/Applications/Antigravity.app/Contents/Resources/app/bin/agy"),
+        ]
+        return shutil.which("agy") or next(
+            (str(path) for path in candidates if path.is_file() and os.access(path, os.X_OK)), None
+        )
     if AGY_DEFAULT_PATH.exists():
         return str(AGY_DEFAULT_PATH)
     return shutil.which("agy")

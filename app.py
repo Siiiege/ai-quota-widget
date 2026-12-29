@@ -1,6 +1,6 @@
-"""Frameless floating Windows desktop widget for Codex, Antigravity, and Zhipu quotas.
+"""Frameless floating Windows and macOS desktop widget for Codex, Antigravity, and Zhipu quotas.
 
-Uses a lightweight localhost ThreadingHTTPServer + async Win32 window calls instead of
+Uses a lightweight localhost ThreadingHTTPServer + async native window calls instead of
 pywebview's js_api/evaluate_js bridge to completely avoid WinForms STA deadlocks.
 """
 
@@ -24,6 +24,9 @@ import providers
 FROZEN = getattr(sys, "frozen", False)
 APP_DIR = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
 RESOURCE_DIR = Path(getattr(sys, "_MEIPASS", APP_DIR))
+IS_MAC = sys.platform == "darwin"
+if IS_MAC:
+    APP_DIR = Path.home() / "Library" / "Application Support" / "AI-Quota-Widget"
 
 STATE_PATH = APP_DIR / "state.json"
 CACHE_PATH = APP_DIR / "cache.json"
@@ -210,8 +213,13 @@ def apply_window_chrome(hwnd: int, theme: str = "dark") -> None:
 
 def acquire_single_instance() -> bool:
     global _mutex_handle
+    if IS_MAC:
+        from mac_window import lock_instance
+
+        _mutex_handle = lock_instance(APP_DIR)
+        return _mutex_handle is not None
     if os.name != "nt":
-        return True
+        raise RuntimeError("AI Quota Widget requires Windows or macOS")
     kernel32 = ctypes.windll.kernel32
     _mutex_handle = kernel32.CreateMutexW(None, False, MUTEX_NAME)
     if kernel32.GetLastError() == ERROR_ALREADY_EXISTS:
@@ -230,6 +238,11 @@ class AppContext:
         self.state_lock = threading.Lock()
         self.refresh_lock = threading.Lock()
         self.drag_lock = threading.Lock()
+        self.mac = None
+        if IS_MAC:
+            from mac_window import MacWindow
+
+            self.mac = MacWindow(self)
         self.hwnd: int = 0
         self.drag_origin: tuple[int, int, int, int] | None = None
         self._tray_icon: Any = None
@@ -247,12 +260,26 @@ class AppContext:
         x, y, _, _ = rect
         if x <= -10000 or y <= -10000:
             return
+        self.store_position(x, y)
+
+    def store_position(self, x: int, y: int) -> None:
         with self.state_lock:
             self.state["x"] = x
             self.state["y"] = y
             save_json(STATE_PATH, self.state)
 
+    def toggle_pin(self) -> bool:
+        with self.state_lock:
+            enabled = not self.state.get("on_top", True)
+            self.state["on_top"] = enabled
+            save_json(STATE_PATH, self.state)
+        self.set_topmost_async(enabled)
+        return enabled
+
     def set_topmost_async(self, on_top: bool) -> None:
+        if self.mac:
+            self.mac.dispatch(self.mac.set_topmost, on_top)
+            return
         if os.name != "nt" or not self.hwnd:
             return
         insert_after = HWND_TOPMOST if on_top else HWND_NOTOPMOST
@@ -267,6 +294,9 @@ class AppContext:
         )
 
     def drag_start(self) -> None:
+        if self.mac:
+            self.mac.dispatch(self.mac.drag_start)
+            return
         cursor = get_cursor_pos()
         rect = get_window_rect(self.hwnd)
         if cursor is None or rect is None:
@@ -275,6 +305,9 @@ class AppContext:
             self.drag_origin = (cursor[0], cursor[1], rect[0], rect[1])
 
     def drag_move(self) -> None:
+        if self.mac:
+            self.mac.dispatch(self.mac.drag_move)
+            return
         if os.name != "nt" or not self.hwnd:
             return
         cursor = get_cursor_pos()
@@ -298,11 +331,17 @@ class AppContext:
         )
 
     def drag_end(self) -> None:
+        if self.mac:
+            self.mac.dispatch(self.mac.drag_end)
+            return
         with self.drag_lock:
             self.drag_origin = None
         self.save_current_position()
 
     def minimize_async(self) -> None:
+        if self.mac:
+            self.mac.dispatch(self.mac.hide)
+            return
         self.save_current_position()
         if os.name == "nt" and self.hwnd:
             user32.ShowWindowAsync(self.hwnd, SW_HIDE)
@@ -318,6 +357,9 @@ class AppContext:
             self._tray_icon = None
 
     def fit_size_async(self, logical_height: int) -> None:
+        if self.mac:
+            self.mac.dispatch(self.mac.fit_size, max(34, min(720, logical_height)))
+            return
         if os.name != "nt" or not self.hwnd:
             return
         scale = get_window_scale(self.hwnd)
@@ -334,6 +376,9 @@ class AppContext:
         )
 
     def close_async(self) -> None:
+        if self.mac:
+            self.mac.dispatch(self.mac.close)
+            return
         self.save_current_position()
         if os.name == "nt" and self.hwnd:
             user32.PostMessageW(self.hwnd, WM_CLOSE, 0, 0)
@@ -444,12 +489,7 @@ def setup_tray_icon(form: Any, ctx: AppContext) -> None:
             toggle_visibility()
 
         def on_pin_click(_sender, _e) -> None:
-            with ctx.state_lock:
-                new_val = not bool(ctx.state.get("on_top", True))
-                ctx.state["on_top"] = new_val
-                save_json(STATE_PATH, ctx.state)
-            item_pin.Checked = new_val
-            ctx.set_topmost_async(new_val)
+            item_pin.Checked = ctx.toggle_pin()
 
         def on_quit_click(_sender, _e) -> None:
             ctx.save_current_position()
@@ -531,6 +571,7 @@ def make_handler(ctx: AppContext):
                         "refresh_minutes": st.get("refresh_minutes", 5),
                     },
                     "tray_ready": bool(ctx._tray_ready),
+                    "platform": sys.platform,
                 })
                 return
             self._send_json(404, {"error": "not_found"})
@@ -601,11 +642,7 @@ def make_handler(ctx: AppContext):
                 return
 
             if path == "/api/pin":
-                with ctx.state_lock:
-                    new_val = not bool(ctx.state.get("on_top", True))
-                    ctx.state["on_top"] = new_val
-                    save_json(STATE_PATH, ctx.state)
-                ctx.set_topmost_async(new_val)
+                new_val = ctx.toggle_pin()
                 self._send_json(200, {"on_top": new_val})
                 return
 
@@ -684,6 +721,8 @@ def start_local_server(ctx: AppContext) -> tuple[http.server.ThreadingHTTPServer
 
 
 def main() -> None:
+    if IS_MAC:
+        APP_DIR.mkdir(parents=True, exist_ok=True, mode=0o700)
     if not acquire_single_instance():
         return
 
@@ -726,6 +765,9 @@ def main() -> None:
         return hwnd
 
     def on_before_show() -> None:
+        if ctx.mac:
+            ctx.mac.attach(window)
+            return
         hwnd = _resolve_hwnd()
         if hwnd:
             ctx.set_hwnd(hwnd)
@@ -760,16 +802,22 @@ def main() -> None:
             )
 
     def on_closing() -> None:
+        if ctx.mac:
+            ctx.mac.save_position()
+            return
         ctx.save_current_position()
         ctx.dispose_tray()
 
     window.events.before_show += on_before_show
-    window.events.shown += on_shown
+    if not IS_MAC:
+        window.events.shown += on_shown
     window.events.closing += on_closing
 
     try:
-        webview.start(gui="edgechromium", debug=False)
+        webview.start(gui="cocoa" if IS_MAC else "edgechromium", debug=False)
     finally:
+        if ctx.mac:
+            ctx.mac.dispose()
         try:
             server.shutdown()
             server.server_close()

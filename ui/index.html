@@ -1223,6 +1223,9 @@
       try {
         const res = await fetch("/api/init");
         const initPayload = await res.json();
+        if (initPayload?.platform === "darwin") {
+          document.getElementById("btn-min").title = "收起到菜单栏";
+        }
         const st = initPayload?.state || {};
         refreshMinutes = st.refresh_minutes || 5;
         currentSettings = initPayload?.settings || currentSettings;
