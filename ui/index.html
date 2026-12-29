@@ -6,8 +6,13 @@
   <title>AI 额度</title>
   <style>
     :root {
-      --bg: #101218;
-      --surface: #171b24;
+      --bg: #101216;
+      color-scheme: dark;
+      --codex: #53d9b3;
+      --gemini: #84b9ff;
+      --claude: #ff996e;
+      --glm: #b2a0ff;
+      --surface: #1d2026;
       --border: rgba(255, 255, 255, 0.075);
       --divider: rgba(255, 255, 255, 0.06);
       --text: #f3f5f9;
@@ -36,7 +41,12 @@
     }
 
     html[data-theme="light"] {
-      --bg: #f3f5f9;
+      --bg: #edf0f5;
+      color-scheme: light;
+      --codex: #007b60;
+      --gemini: #2767d9;
+      --claude: #b44b1d;
+      --glm: #6950d4;
       --surface: #ffffff;
       --border: rgba(15, 23, 42, 0.075);
       --divider: rgba(15, 23, 42, 0.065);
@@ -145,7 +155,7 @@
       grid-auto-columns: minmax(0, 1fr);
     }
 
-    .mini-labels, .mini-tile {
+    .mini-tile {
       display: grid;
       grid-template-rows: repeat(2, 19px);
       align-items: center;
@@ -154,6 +164,10 @@
     }
 
     .mini-labels {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      line-height: 19px;
       width: 22px;
       color: var(--text-secondary);
       font-size: 11px;
@@ -162,9 +176,10 @@
     }
 
     .mini-tile {
-      grid-template-columns: 17px 36px;
-      column-gap: 3px;
-      text-align: right;
+      grid-template-columns: 23px 34px;
+      column-gap: 2px;
+      text-align: center;
+      border-radius: 8px;
     }
 
     .mini-chips.few .mini-tile {
@@ -182,8 +197,14 @@
       font-weight: 600;
     }
 
-    .mini-tile + .mini-tile {
-      border-left: 1px solid var(--track);
+    .mini-chips:has(> :nth-child(5)) {
+      grid-auto-flow: row;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      row-gap: 4px;
+    }
+
+    .mini-tile:hover {
+      background: var(--pill-bg);
     }
 
     .mini-tile-head {
@@ -193,9 +214,22 @@
     }
 
     .service-icon {
-      width: 17px;
-      height: 17px;
+      width: 23px;
+      height: 23px;
+      padding: 3px;
+      border-radius: 50%;
+      background: color-mix(in srgb, currentColor 12%, transparent);
       flex: none;
+    }
+
+    /* Monochrome mark from the Windows Codex app, tinted like the other services. */
+    .codex-icon::before {
+      content: "";
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: currentColor;
+      mask: url("data:image/png;base64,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") center / contain no-repeat;
     }
 
     .mini-val {
@@ -205,9 +239,10 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .mini-val small {
+    .mini-val small, .gauge-pct small {
       font-size: 11px;
-      margin-left: 1px;
+      font-weight: 500;
+      opacity: .8;
     }
 
     .mini-val.high { color: var(--text); }
@@ -229,7 +264,7 @@
 
     #btn-expand {
       height: 22px;
-      background: var(--pill-bg);
+      border-radius: 50%;
     }
 
     #btn-expand:hover {
@@ -288,7 +323,7 @@
     }
 
     .title {
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 600;
       letter-spacing: 0.01em;
       color: var(--text);
@@ -308,7 +343,7 @@
     .header-actions {
       display: flex;
       align-items: center;
-      gap: 1px;
+      gap: 3px;
       flex-shrink: 0;
     }
 
@@ -324,6 +359,11 @@
       justify-content: center;
       cursor: pointer;
       transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--btn-active-fg);
+      outline-offset: 1px;
     }
 
     .icon-btn:hover {
@@ -375,9 +415,9 @@
 
     .board-row {
       display: grid;
-      grid-template-rows: 20px 40px;
-      gap: 6px;
-      padding: 9px 10px;
+      grid-template-rows: 24px 40px;
+      gap: 5px;
+      padding: 8px 10px 7px;
       background: var(--surface);
       border-radius: 12px;
       min-width: 0;
@@ -396,7 +436,7 @@
     }
 
     .row-name {
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 650;
       color: var(--text);
       white-space: nowrap;
@@ -421,7 +461,7 @@
 
     .gauge {
       display: grid;
-      grid-template-columns: 15px 1fr 36px;
+      grid-template-columns: 15px 1fr 33px;
       align-items: center;
       gap: 5px;
     }
@@ -433,7 +473,7 @@
 
     .gauge-pct {
       text-align: right;
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 650;
       font-variant-numeric: tabular-nums;
       color: var(--text);
@@ -444,7 +484,7 @@
 
     .bar-track {
       width: 100%;
-      height: 5px;
+      height: 4px;
       border-radius: 999px;
       background: var(--track);
       overflow: hidden;
@@ -457,9 +497,9 @@
       transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .bar-fill.high { background: var(--high-text); }
-    .bar-fill.mid { background: var(--warn-text); }
-    .bar-fill.low { background: var(--danger-text); }
+    .bar-fill.high { background: var(--brand); }
+    .bar-fill.mid { background: #eca633; }
+    .bar-fill.low { background: #f45e79; }
 
     .err-chip {
       align-self: center;
@@ -491,6 +531,7 @@
 
     .settings-heading {
       display: flex;
+      gap: 5px;
       align-items: center;
       justify-content: space-between;
       font-size: 12.5px;
@@ -511,6 +552,7 @@
       font-size: 12px;
       cursor: pointer;
     }
+    .provider-option:hover { background: var(--btn-hover); }
     .provider-option input { accent-color: #3b82f6; }
     .settings-select {
       height: 30px;
@@ -521,6 +563,7 @@
       color: var(--text);
       font: inherit;
     }
+    .settings-error:empty { display: none; }
     .settings-error { min-height: 14px; color: var(--danger-text); font-size: 11px; }
     .settings-actions { display: flex; justify-content: flex-end; gap: 6px; }
     .settings-action {
@@ -538,7 +581,7 @@
 
     /* Skeleton loading */
     .skeleton-line {
-      height: 5px;
+      height: 4px;
       border-radius: 999px;
       background: linear-gradient(90deg, var(--shimmer-a) 25%, var(--shimmer-b) 50%, var(--shimmer-a) 75%);
       background-size: 220% 100%;
@@ -556,10 +599,7 @@
     <!-- Collapsed mini tile bar -->
     <div id="mini-bar">
       <div id="mini-drag" class="mini-drag" title="拖动位置 · 双击展开完整卡片">
-        <div class="mini-labels">
-          <span>5h</span>
-          <span>周</span>
-        </div>
+        <div class="mini-labels"></div>
         <div id="mini-chips" class="mini-chips"></div>
       </div>
       <div class="mini-side">
@@ -877,20 +917,33 @@
       document.getElementById("mini-status-dot").className = cls;
     }
 
+    function brandColor(name) {
+      switch (name) {
+        case "Codex": return "var(--codex)";
+        case "Gemini": return "var(--gemini)";
+        case "Claude": return "var(--claude)";
+        case "智谱": return "var(--glm)";
+        default: return "var(--text-secondary)";
+      }
+    }
+
     function serviceIcon(name) {
+      if (name === "Codex") {
+        return '<span class="service-icon codex-icon" aria-hidden="true" style="color:var(--brand)"></span>';
+      }
       const icons = {
-        Codex: '<rect x="2" y="3" width="20" height="18" rx="5"/><path d="m7 9 3 3-3 3m6 0h4"/>',
         Gemini: '<path fill="currentColor" stroke="none" d="M12 0Q13 11 24 12Q13 13 12 24Q11 13 0 12Q11 11 12 0"/>',
         Claude: '<path d="M12 2v20M2 12h20M7 3.34l10 17.32M3.34 7l17.32 10M17 3.34 7 20.66M20.66 7 3.34 17"/>',
         "智谱": '<path d="M3 5h18L3 19h18M3 10h6m6 4h6"/>',
       };
-      const color = { Codex: "#10b981", Gemini: "#5096ff", Claude: "#e68255", "智谱": "#9381fa" }[name];
       const path = Object.hasOwn(icons, name) ? icons[name] : '<circle cx="12" cy="12" r="8"/>';
-      return `<svg class="service-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="color:${color || "inherit"}">${path}</svg>`;
+      return `<svg class="service-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="color:var(--brand)">${path}</svg>`;
     }
 
     function renderMiniChips(rows) {
       const container = document.getElementById("mini-chips");
+      const lines = rows?.length > 4 ? Math.ceil(rows.length / 3) : 1;
+      document.querySelector(".mini-labels").innerHTML = "<span>5h<br>周</span>".repeat(lines);
       if (!rows || !rows.length) {
         container.innerHTML = `<span>加载中…</span>`;
         return;
@@ -907,7 +960,7 @@
           return `<span class="mini-val ${toneClass(pct)}">${pct}<small>%</small></span>`;
         }).join("");
         return `
-          <div class="mini-tile" role="group" aria-label="${escapeHtml(fullTip)}" title="${escapeHtml(fullTip)}">
+          <div class="mini-tile" style="--brand:${brandColor(r.name)}" role="group" aria-label="${escapeHtml(fullTip)}" title="${escapeHtml(fullTip)}">
             <div class="mini-tile-head" data-name="${escapeHtml(r.name)}">
               ${serviceIcon(r.name)}
             </div>
@@ -937,14 +990,14 @@
               <div class="${loading ? "skeleton-line" : "bar-track"}">
                 <div class="bar-fill ${tone}" style="width:${pct ?? 0}%"></div>
               </div>
-              <span class="gauge-pct ${tone}">${pct == null ? "—" : pct + "%"}</span>
+              <span class="gauge-pct ${tone}">${pct == null ? "—" : pct + "<small>%</small>"}</span>
             </div>`;
         }).join("");
         const content = r.error
           ? `<div class="err-chip" title="${escapeHtml(r.error)}">${escapeHtml(r.error)}</div>`
           : `<div class="gauges">${gauges}</div>`;
         return `
-          <div class="board-row">
+          <div class="board-row" style="--brand:${brandColor(r.name)}">
             <div class="row-brand" title="${escapeHtml(r.fullName || r.name)}">
               ${serviceIcon(r.name)}
               <span class="row-name">${escapeHtml(r.name)}</span>
