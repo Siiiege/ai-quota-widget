@@ -12,7 +12,7 @@ bundle="dist/$name.app"
 # Check every native dependency, not just the launcher.
 while IFS= read -r -d '' file; do
   if file -b "$file" | grep 'Mach-O' > /dev/null; then
-    lipo -verify_arch arm64 x86_64 "$file" || { echo "Missing architecture in $file"; exit 1; }
+    lipo "$file" -verify_arch arm64 x86_64 || { echo "Missing architecture in $file"; exit 1; }
   fi
 done < <(find "$bundle" -type f -print0)
 codesign --force --deep --sign - "$bundle"
