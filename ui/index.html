@@ -71,19 +71,17 @@
 
     html {
       width: 100%;
-      height: 100%;
-      background: transparent;
+      background: var(--bg);
       overflow: hidden;
     }
 
     body {
       width: 100%;
-      height: 100%;
       background: var(--bg);
       color: var(--text);
       font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", sans-serif;
-      font-size: 13px;
-      line-height: 1.3;
+      font-size: 12px;
+      line-height: 1.25;
       overflow: hidden;
       user-select: none;
       -webkit-font-smoothing: antialiased;
@@ -91,18 +89,141 @@
     }
 
     #app {
-      padding: 8px 12px 12px;
+      padding: 7px 10px 9px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
     }
 
+    body.collapsed #app {
+      padding: 5px 8px;
+      gap: 0;
+    }
+
+    body.collapsed .header,
+    body.collapsed #cards,
+    body.collapsed #settings-panel {
+      display: none !important;
+    }
+
+    /* Mini capsule bar (collapsed mode) */
+    #mini-bar {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      height: 28px;
+    }
+
+    body.collapsed #mini-bar {
+      display: flex;
+    }
+
+    .mini-drag {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .mini-drag.dragging {
+      cursor: grabbing;
+    }
+
+    .mini-chips {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow: hidden;
+    }
+
+    .mini-chip {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .mini-chip-top {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .mini-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .mini-label {
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mini-pct {
+      margin-left: auto;
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .mini-pct.mid { color: var(--warn-text); }
+    .mini-pct.low { color: var(--danger-text); }
+
+    .mini-bars {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px;
+    }
+
+    .mini-bars.single {
+      grid-template-columns: 1fr;
+    }
+
+    .mini-track {
+      height: 2.5px;
+      border-radius: 999px;
+      background: var(--track);
+      overflow: hidden;
+    }
+
+    .mini-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .mini-fill.high { background: var(--bar-high); }
+    .mini-fill.mid { background: var(--bar-mid); }
+    .mini-fill.low { background: var(--bar-low); }
+
+    .expand-btn {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    /* Header (expanded mode) */
     .header {
-      height: 30px;
+      height: 28px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 4px;
     }
 
     .drag-area {
@@ -110,7 +231,7 @@
       height: 100%;
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       cursor: grab;
       min-width: 0;
       touch-action: none;
@@ -121,24 +242,24 @@
     }
 
     .status-dot {
-      width: 7px;
-      height: 7px;
+      width: 6px;
+      height: 6px;
       border-radius: 999px;
       background: #10b981;
-      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14);
+      box-shadow: 0 0 0 2.5px rgba(16, 185, 129, 0.14);
       flex-shrink: 0;
       transition: background 0.25s ease, box-shadow 0.25s ease;
     }
 
     .status-dot.loading {
       background: #60a5fa;
-      box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.18);
+      box-shadow: 0 0 0 2.5px rgba(96, 165, 250, 0.18);
       animation: pulse 1.2s ease-in-out infinite;
     }
 
     .status-dot.warn {
       background: #f59e0b;
-      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
+      box-shadow: 0 0 0 2.5px rgba(245, 158, 11, 0.18);
     }
 
     @keyframes pulse {
@@ -147,7 +268,7 @@
     }
 
     .title {
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 600;
       letter-spacing: 0.01em;
       color: var(--text);
@@ -155,7 +276,7 @@
     }
 
     .updated {
-      font-size: 11px;
+      font-size: 10.5px;
       color: var(--text-muted);
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
@@ -167,15 +288,15 @@
     .header-actions {
       display: flex;
       align-items: center;
-      gap: 2px;
+      gap: 1px;
       flex-shrink: 0;
     }
 
     .icon-btn {
-      width: 26px;
-      height: 26px;
+      width: 22px;
+      height: 22px;
       border: none;
-      border-radius: 7px;
+      border-radius: 6px;
       background: transparent;
       color: var(--text-secondary);
       display: inline-flex;
@@ -201,11 +322,11 @@
     }
 
     .icon-btn svg {
-      width: 14px;
-      height: 14px;
+      width: 13px;
+      height: 13px;
       stroke: currentColor;
       fill: none;
-      stroke-width: 1.75;
+      stroke-width: 1.8;
       stroke-linecap: round;
       stroke-linejoin: round;
       pointer-events: none;
@@ -220,104 +341,119 @@
       to { transform: rotate(360deg); }
     }
 
+    /* Compact Single-Board Card */
     .cards {
       display: flex;
       flex-direction: column;
-      gap: 8px;
     }
 
-    .card {
+    .quota-board {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 13px;
+      border-radius: 11px;
       box-shadow: var(--shadow);
+      overflow: hidden;
       transition: background 0.16s ease, border-color 0.16s ease;
     }
 
-    .card-header {
-      display: flex;
+    .board-row {
+      display: grid;
+      grid-template-columns: 84px 1fr;
+      gap: 10px;
       align-items: center;
-      justify-content: space-between;
-      margin-bottom: 8px;
+      min-height: 40px;
+      padding: 6px 11px;
     }
 
-    .card-brand {
+    .board-row + .board-row {
+      border-top: 1px solid var(--divider);
+    }
+
+    .board-row.err-row {
+      grid-template-columns: 84px 1fr;
+    }
+
+    .row-brand {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 5px;
+      min-width: 0;
     }
 
     .brand-dot {
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
       border-radius: 999px;
       flex-shrink: 0;
     }
 
-    .card-title {
-      font-size: 13px;
+    .row-name {
+      font-size: 12px;
+      font-weight: 650;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .row-tag {
+      font-size: 9.5px;
       font-weight: 600;
-      letter-spacing: 0.005em;
+      letter-spacing: 0.02em;
+      padding: 1px 4px;
+      border-radius: 4px;
+      background: var(--pill-bg);
+      color: var(--pill-text);
+      line-height: 1.25;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .gauges {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .gauges.single {
+      grid-template-columns: 1fr;
+    }
+
+    .gauge {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .gauge-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 4px;
+      line-height: 1.1;
+    }
+
+    .gauge-label {
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .gauge-pct {
+      font-size: 11.5px;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
       color: var(--text);
     }
 
-    .badge {
-      font-size: 10px;
-      font-weight: 600;
-      letter-spacing: 0.03em;
-      padding: 2px 7px;
-      border-radius: 999px;
-      background: var(--pill-bg);
-      color: var(--pill-text);
-      line-height: 1.3;
-    }
-
-    .group-block + .group-block {
-      margin-top: 8px;
-      padding-top: 8px;
-      border-top: 1px solid var(--divider);
-    }
-
-    .group-label {
-      font-size: 11px;
-      font-weight: 500;
-      color: var(--text-secondary);
-      margin-bottom: 5px;
-      letter-spacing: 0.01em;
-    }
-
-    .rows {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .quota-row {
-      display: grid;
-      grid-template-columns: 28px 1fr 38px 50px;
-      align-items: center;
-      gap: 8px;
-      height: 20px;
-    }
-
-    .win-pill {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      height: 18px;
-      padding: 0 4px;
-      border-radius: 5px;
-      background: var(--pill-bg);
-      color: var(--pill-text);
-      font-size: 10.5px;
-      font-weight: 600;
-      letter-spacing: 0.01em;
-    }
+    .gauge-pct.mid { color: var(--warn-text); }
+    .gauge-pct.low { color: var(--danger-text); }
 
     .bar-track {
       width: 100%;
-      height: 6px;
+      height: 4.5px;
       border-radius: 999px;
       background: var(--track);
       overflow: hidden;
@@ -330,55 +466,32 @@
       transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .bar-fill.high {
-      background: var(--bar-high);
-    }
+    .bar-fill.high { background: var(--bar-high); }
+    .bar-fill.mid { background: var(--bar-mid); }
+    .bar-fill.low { background: var(--bar-low); }
 
-    .bar-fill.mid {
-      background: var(--bar-mid);
-    }
-
-    .bar-fill.low {
-      background: var(--bar-low);
-    }
-
-    .pct {
-      font-size: 12.5px;
-      font-weight: 650;
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-      color: var(--text);
-    }
-
-    .pct.mid { color: var(--warn-text); }
-    .pct.low { color: var(--danger-text); }
-
-    .reset {
-      font-size: 11px;
-      text-align: right;
-      color: var(--text-muted);
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
-
-    .err-banner {
-      padding: 7px 10px;
-      border-radius: 8px;
+    .err-chip {
+      padding: 3px 8px;
+      border-radius: 6px;
       background: var(--err-bg);
       border: 1px solid var(--err-border);
       color: var(--err-text);
-      font-size: 11.5px;
-      line-height: 1.35;
+      font-size: 10.5px;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
+    /* Settings panel */
     .settings-panel {
       display: none;
       flex-direction: column;
-      gap: 12px;
-      padding: 12px;
+      gap: 10px;
+      padding: 10px 11px;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 11px;
       box-shadow: var(--shadow);
     }
 
@@ -388,26 +501,27 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 650;
     }
 
-    .settings-section { display: flex; flex-direction: column; gap: 7px; }
-    .settings-label { color: var(--text-secondary); font-size: 11px; font-weight: 600; }
+    .settings-section { display: flex; flex-direction: column; gap: 6px; }
+    .settings-label { color: var(--text-secondary); font-size: 10.5px; font-weight: 600; }
     .provider-option {
-      min-height: 32px;
+      min-height: 30px;
       display: flex;
       align-items: center;
-      gap: 9px;
+      gap: 8px;
       padding: 0 9px;
       border: 1px solid var(--border);
       border-radius: 8px;
       color: var(--text);
+      font-size: 12px;
       cursor: pointer;
     }
     .provider-option input { accent-color: #3b82f6; }
     .settings-select {
-      height: 32px;
+      height: 30px;
       padding: 0 9px;
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -415,11 +529,11 @@
       color: var(--text);
       font: inherit;
     }
-    .settings-error { min-height: 15px; color: var(--danger-text); font-size: 11px; }
-    .settings-actions { display: flex; justify-content: flex-end; gap: 7px; }
+    .settings-error { min-height: 14px; color: var(--danger-text); font-size: 10.5px; }
+    .settings-actions { display: flex; justify-content: flex-end; gap: 6px; }
     .settings-action {
-      height: 29px;
-      padding: 0 11px;
+      height: 27px;
+      padding: 0 10px;
       border: 1px solid var(--border);
       border-radius: 7px;
       background: transparent;
@@ -430,20 +544,13 @@
     .settings-action.primary { background: #2563eb; border-color: #2563eb; color: white; }
     .settings-action:disabled { opacity: 0.6; cursor: wait; }
 
+    /* Skeleton loading */
     .skeleton-line {
-      height: 10px;
+      height: 5px;
       border-radius: 999px;
       background: linear-gradient(90deg, var(--shimmer-a) 25%, var(--shimmer-b) 50%, var(--shimmer-a) 75%);
       background-size: 220% 100%;
       animation: shimmer 1.25s linear infinite;
-    }
-
-    .skeleton-row {
-      display: grid;
-      grid-template-columns: 28px 1fr 34px;
-      gap: 8px;
-      align-items: center;
-      height: 20px;
     }
 
     @keyframes shimmer {
@@ -454,13 +561,32 @@
 </head>
 <body>
   <div id="app">
+    <!-- Collapsed mini capsule bar -->
+    <div id="mini-bar">
+      <div id="mini-drag" class="mini-drag" title="拖动位置 · 双击展开卡片">
+        <span id="mini-status-dot" class="status-dot loading"></span>
+        <div id="mini-chips" class="mini-chips"></div>
+      </div>
+      <button id="btn-expand" class="icon-btn expand-btn" type="button" title="展开卡片" aria-label="展开卡片">
+        <svg viewBox="0 0 24 24">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Expanded header -->
     <div class="header">
-      <div id="drag-area" class="drag-area" title="按住拖动位置">
+      <div id="drag-area" class="drag-area" title="按住拖动 · 双击折叠成迷你条">
         <span id="status-dot" class="status-dot loading"></span>
         <span class="title">AI 额度</span>
         <span id="updated-text" class="updated">加载中</span>
       </div>
       <div class="header-actions">
+        <button id="btn-collapse" class="icon-btn" type="button" title="折叠成迷你条" aria-label="折叠成迷你条">
+          <svg viewBox="0 0 24 24">
+            <path d="m18 15-6-6-6 6" />
+          </svg>
+        </button>
         <button id="btn-refresh" class="icon-btn" type="button" title="立即刷新">
           <svg viewBox="0 0 24 24">
             <path d="M21 12a9 9 0 1 1-2.64-6.36" />
@@ -498,7 +624,10 @@
       </div>
     </div>
 
+    <!-- Single-board compact quota view -->
     <div id="cards" class="cards"></div>
+
+    <!-- Settings panel -->
     <section id="settings-panel" class="settings-panel" aria-label="设置">
       <div class="settings-heading">
         <span>设置</span>
@@ -537,6 +666,7 @@
     let currentData = null;
     let currentTheme = "dark";
     let currentOnTop = true;
+    let isCollapsed = false;
     let isRefreshing = false;
     let refreshMinutes = 5;
     let refreshTimer = null;
@@ -545,13 +675,13 @@
     let lastFittedHeight = 0;
     let fitTimer = null;
 
-    function syncHeight() {
+    function syncHeight(force = false) {
       if (fitTimer) clearTimeout(fitTimer);
       fitTimer = setTimeout(() => {
         const appEl = document.getElementById("app");
         if (!appEl) return;
-        const h = Math.ceil(appEl.scrollHeight);
-        if (h > 0 && Math.abs(h - lastFittedHeight) >= 2) {
+        const h = Math.ceil(appEl.getBoundingClientRect().height);
+        if (h > 0 && (force || Math.abs(h - lastFittedHeight) >= 2)) {
           lastFittedHeight = h;
           fetch("/api/fit", {
             method: "POST",
@@ -559,11 +689,16 @@
             body: JSON.stringify({ height: h }),
           }).catch(() => {});
         }
-      }, 40);
+      }, force ? 16 : 40);
     }
 
-    function apiPost(path) {
-      return fetch(path, { method: "POST" }).then(r => r.json());
+    function apiPost(path, body) {
+      const opts = { method: "POST" };
+      if (body !== undefined) {
+        opts.headers = { "Content-Type": "application/json" };
+        opts.body = JSON.stringify(body);
+      }
+      return fetch(path, opts).then(r => r.json());
     }
 
     function toneClass(pct) {
@@ -592,7 +727,7 @@
       return `${Math.max(1, m)}m`;
     }
 
-    function formatResetTooltip(resetAt) {
+    function formatResetClock(resetAt) {
       if (!resetAt) return "";
       const dt = new Date(resetAt * 1000);
       const now = new Date();
@@ -601,8 +736,17 @@
       const sameDay = dt.getFullYear() === now.getFullYear() &&
         dt.getMonth() === now.getMonth() &&
         dt.getDate() === now.getDate();
-      if (sameDay) return `今日 ${hh}:${mm} 重置`;
-      return `${dt.getMonth() + 1}/${dt.getDate()} ${hh}:${mm} 重置`;
+      if (sameDay) return `今日 ${hh}:${mm}`;
+      return `${dt.getMonth() + 1}/${dt.getDate()} ${hh}:${mm}`;
+    }
+
+    function formatGaugeTooltip(rowTitle, w) {
+      const pct = Math.max(0, Math.min(100, Number(w.remaining_pct ?? 0)));
+      const prefix = rowTitle ? `${rowTitle} · ` : "";
+      if (!w.reset_at) return `${prefix}${w.label} 剩余 ${pct}%`;
+      const cd = formatCountdown(w.reset_at);
+      const clock = formatResetClock(w.reset_at);
+      return `${prefix}${w.label} 剩余 ${pct}% · ${cd} 后重置（${clock}）`;
     }
 
     function formatUpdated(ts) {
@@ -611,6 +755,85 @@
       if (diff < 60) return "刚刚";
       if (diff < 3600) return `${Math.floor(diff / 60)}m 前`;
       return `${Math.floor(diff / 3600)}h 前`;
+    }
+
+    function shortenBadge(providerId, badge) {
+      const b = String(badge || "").trim();
+      if (!b) return "";
+      if (providerId === "zhipu" && /^GLM\s+/i.test(b)) {
+        return b.replace(/^GLM\s+/i, "");
+      }
+      return b;
+    }
+
+    function flattenRows(data) {
+      const rows = [];
+      for (const p of (data?.providers || [])) {
+        const shortTag = shortenBadge(p.id, p.badge);
+        if (p.error) {
+          const shortChip = p.id === "codex" ? "Cdx" : p.id === "antigravity" ? "Gem" : p.id === "zhipu" ? "GLM" : p.name.slice(0, 3);
+          rows.push({
+            name: p.name,
+            fullName: p.name,
+            tag: shortTag,
+            color: p.accent || "#94A3B8",
+            chip: shortChip,
+            error: p.error,
+            windows: [],
+          });
+          continue;
+        }
+        const groups = p.groups || [];
+        groups.forEach((g, idx) => {
+          let displayName = p.name;
+          let fullName = p.name;
+          let color = p.accent || "#94A3B8";
+          let chip = p.name.slice(0, 3);
+          let tag = idx === 0 ? shortTag : "";
+
+          if (p.id === "codex") {
+            displayName = "Codex";
+            fullName = "Codex";
+            color = "#10B981";
+            chip = "Cdx";
+          } else if (p.id === "zhipu") {
+            displayName = "智谱";
+            fullName = "智谱";
+            color = "#818CF8";
+            chip = "GLM";
+          } else if (p.id === "antigravity") {
+            const gLabel = String(g.label || "").trim();
+            fullName = gLabel ? `${p.name} · ${gLabel}` : p.name;
+            if (/claude|gpt/i.test(gLabel)) {
+              displayName = "Claude";
+              color = "#38BDF8";
+              chip = "Cld";
+            } else if (/gemini/i.test(gLabel)) {
+              displayName = "Gemini";
+              color = "#60A5FA";
+              chip = "Gem";
+            } else {
+              displayName = gLabel || p.name;
+              chip = (gLabel || "AG").slice(0, 3);
+            }
+          } else if (g.label) {
+            displayName = g.label;
+            fullName = `${p.name} · ${g.label}`;
+            chip = String(g.label).slice(0, 3);
+          }
+
+          rows.push({
+            name: displayName,
+            fullName,
+            tag,
+            color,
+            chip,
+            error: null,
+            windows: g.windows || [],
+          });
+        });
+      }
+      return rows;
     }
 
     function applyTheme(theme) {
@@ -624,54 +847,121 @@
       document.getElementById("btn-pin").classList.toggle("active", currentOnTop);
     }
 
+    function applyCollapsed(val, persist = false) {
+      isCollapsed = Boolean(val);
+      document.body.classList.toggle("collapsed", isCollapsed);
+      if (isCollapsed) {
+        document.getElementById("settings-panel").classList.remove("open");
+        document.getElementById("cards").style.display = "flex";
+      }
+      syncHeight(true);
+      if (persist) {
+        apiPost("/api/collapse", { collapsed: isCollapsed }).then(r => {
+          if (typeof r?.collapsed === "boolean" && r.collapsed !== isCollapsed) {
+            isCollapsed = r.collapsed;
+            document.body.classList.toggle("collapsed", isCollapsed);
+            syncHeight(true);
+          }
+        }).catch(() => {});
+      }
+    }
+
     function updateStatusDot() {
-      const dot = document.getElementById("status-dot");
+      let cls = "status-dot";
       if (isRefreshing) {
-        dot.className = "status-dot loading";
+        cls = "status-dot loading";
+      } else {
+        const hasErr = currentData && Array.isArray(currentData.providers) &&
+          currentData.providers.some(p => Boolean(p.error));
+        if (hasErr) cls = "status-dot warn";
+      }
+      document.getElementById("status-dot").className = cls;
+      document.getElementById("mini-status-dot").className = cls;
+    }
+
+    function renderMiniChips(rows) {
+      const container = document.getElementById("mini-chips");
+      if (!rows || !rows.length) {
+        container.innerHTML = `<span class="mini-label">加载中…</span>`;
         return;
       }
-      const hasErr = currentData && Array.isArray(currentData.providers) &&
-        currentData.providers.some(p => Boolean(p.error));
-      dot.className = hasErr ? "status-dot warn" : "status-dot";
+      container.innerHTML = rows.map(r => {
+        if (r.error) {
+          return `
+            <div class="mini-chip" title="${escapeHtml(`${r.fullName}：${r.error}`)}">
+              <div class="mini-chip-top">
+                <span class="mini-dot" style="background:${escapeHtml(r.color)}"></span>
+                <span class="mini-label">${escapeHtml(r.chip)}</span>
+                <span class="mini-pct low">!</span>
+              </div>
+              <div class="mini-bars single">
+                <div class="mini-track"><div class="mini-fill low" style="width:100%"></div></div>
+              </div>
+            </div>
+          `;
+        }
+        const wins = r.windows || [];
+        const primary = wins[0];
+        const primaryPct = primary ? Math.max(0, Math.min(100, Number(primary.remaining_pct ?? 0))) : 0;
+        const primaryTone = toneClass(primaryPct);
+        const tooltipLines = wins.map(w => formatGaugeTooltip("", w)).join("\n");
+        const fullTip = `${r.fullName}${tooltipLines ? "\n" + tooltipLines : ""}`;
+        const barsHtml = wins.slice(0, 2).map(w => {
+          const pct = Math.max(0, Math.min(100, Number(w.remaining_pct ?? 0)));
+          return `<div class="mini-track"><div class="mini-fill ${toneClass(pct)}" style="width:${pct}%"></div></div>`;
+        }).join("");
+        return `
+          <div class="mini-chip" title="${escapeHtml(fullTip)}">
+            <div class="mini-chip-top">
+              <span class="mini-dot" style="background:${escapeHtml(r.color)}"></span>
+              <span class="mini-label">${escapeHtml(r.chip)}</span>
+              <span class="mini-pct ${primaryTone === "high" ? "" : primaryTone}">${primaryPct}%</span>
+            </div>
+            <div class="mini-bars${wins.length === 1 ? " single" : ""}">${barsHtml}</div>
+          </div>
+        `;
+      }).join("");
     }
 
     function renderSkeleton() {
       const placeholders = [
-        { name: "Codex", color: "#10B981", groups: 1 },
-        { name: "反重力", color: "#60A5FA", groups: 2 },
-        { name: "智谱", color: "#818CF8", groups: 1 },
+        { name: "Codex", color: "#10B981", chip: "Cdx" },
+        { name: "Gemini", color: "#60A5FA", chip: "Gem" },
+        { name: "Claude", color: "#38BDF8", chip: "Cld" },
+        { name: "智谱", color: "#818CF8", chip: "GLM" },
       ];
-      const html = placeholders.map(p => {
-        const blocks = Array.from({ length: p.groups }).map((_, idx) => `
-          <div class="group-block">
-            ${p.groups > 1 ? `<div class="group-label">${idx === 0 ? "Gemini" : "Claude / GPT"}</div>` : ""}
-            <div class="rows">
-              <div class="skeleton-row">
-                <div class="skeleton-line"></div>
-                <div class="skeleton-line"></div>
-                <div class="skeleton-line"></div>
-              </div>
-              <div class="skeleton-row">
-                <div class="skeleton-line"></div>
-                <div class="skeleton-line"></div>
-                <div class="skeleton-line"></div>
-              </div>
+      const rowsHtml = placeholders.map(p => `
+        <div class="board-row">
+          <div class="row-brand">
+            <span class="brand-dot" style="background:${p.color}"></span>
+            <span class="row-name">${p.name}</span>
+          </div>
+          <div class="gauges">
+            <div class="gauge">
+              <div class="gauge-top"><span class="gauge-label">5h</span><div class="skeleton-line" style="width:24px;height:8px"></div></div>
+              <div class="skeleton-line"></div>
+            </div>
+            <div class="gauge">
+              <div class="gauge-top"><span class="gauge-label">周</span><div class="skeleton-line" style="width:24px;height:8px"></div></div>
+              <div class="skeleton-line"></div>
             </div>
           </div>
-        `).join("");
-        return `
-          <div class="card">
-            <div class="card-header">
-              <div class="card-brand">
-                <span class="brand-dot" style="background:${p.color}"></span>
-                <span class="card-title">${p.name}</span>
-              </div>
-            </div>
-            ${blocks}
+        </div>
+      `).join("");
+      document.getElementById("cards").innerHTML = `<div class="quota-board">${rowsHtml}</div>`;
+      document.getElementById("mini-chips").innerHTML = placeholders.map(p => `
+        <div class="mini-chip">
+          <div class="mini-chip-top">
+            <span class="mini-dot" style="background:${p.color}"></span>
+            <span class="mini-label">${p.chip}</span>
+            <span class="mini-pct" style="color:var(--text-muted)">--</span>
           </div>
-        `;
-      }).join("");
-      document.getElementById("cards").innerHTML = html;
+          <div class="mini-bars">
+            <div class="mini-track"></div>
+            <div class="mini-track"></div>
+          </div>
+        </div>
+      `).join("");
       syncHeight();
     }
 
@@ -683,48 +973,53 @@
       currentData = data;
       document.getElementById("updated-text").textContent = formatUpdated(data.fetched_at);
 
-      const html = data.providers.map(p => {
-        const badgeHtml = p.badge ? `<span class="badge">${escapeHtml(p.badge)}</span>` : "";
-        let bodyHtml = "";
-        if (p.error) {
-          bodyHtml = `<div class="err-banner">${escapeHtml(p.error)}</div>`;
-        } else {
-          bodyHtml = (p.groups || []).map(g => {
-            const labelHtml = g.label ? `<div class="group-label">${escapeHtml(g.label)}</div>` : "";
-            const rowsHtml = (g.windows || []).map(w => {
-              const pct = Math.max(0, Math.min(100, Number(w.remaining_pct ?? 0)));
-              const tone = toneClass(pct);
-              const tip = formatResetTooltip(w.reset_at);
-              return `
-                <div class="quota-row" title="${escapeHtml(tip)}">
-                  <span class="win-pill">${escapeHtml(w.label)}</span>
-                  <div class="bar-track">
-                    <div class="bar-fill ${tone}" style="width:${pct}%"></div>
-                  </div>
-                  <span class="pct ${tone === "high" ? "" : tone}">${pct}%</span>
-                  <span class="reset">${escapeHtml(formatCountdown(w.reset_at))}</span>
-                </div>
-              `;
-            }).join("");
-            return `<div class="group-block">${labelHtml}<div class="rows">${rowsHtml}</div></div>`;
-          }).join("");
-        }
+      const rows = flattenRows(data);
+      renderMiniChips(rows);
 
-        return `
-          <div class="card">
-            <div class="card-header">
-              <div class="card-brand">
-                <span class="brand-dot" style="background:${escapeHtml(p.accent || "#94A3B8")}"></span>
-                <span class="card-title">${escapeHtml(p.name)}</span>
+      const rowsHtml = rows.map(r => {
+        const tagHtml = r.tag ? `<span class="row-tag">${escapeHtml(r.tag)}</span>` : "";
+        if (r.error) {
+          return `
+            <div class="board-row err-row" title="${escapeHtml(`${r.fullName}：${r.error}`)}">
+              <div class="row-brand">
+                <span class="brand-dot" style="background:${escapeHtml(r.color)}"></span>
+                <span class="row-name">${escapeHtml(r.name)}</span>
+                ${tagHtml}
               </div>
-              ${badgeHtml}
+              <div class="err-chip">${escapeHtml(r.error)}</div>
             </div>
-            ${bodyHtml}
+          `;
+        }
+        const wins = r.windows || [];
+        const gaugesHtml = wins.map(w => {
+          const pct = Math.max(0, Math.min(100, Number(w.remaining_pct ?? 0)));
+          const tone = toneClass(pct);
+          const tip = formatGaugeTooltip(r.fullName !== r.name ? r.fullName : "", w);
+          return `
+            <div class="gauge" title="${escapeHtml(tip)}">
+              <div class="gauge-top">
+                <span class="gauge-label">${escapeHtml(w.label)}</span>
+                <span class="gauge-pct ${tone === "high" ? "" : tone}">${pct}%</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill ${tone}" style="width:${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join("");
+        return `
+          <div class="board-row">
+            <div class="row-brand" title="${escapeHtml(r.fullName)}">
+              <span class="brand-dot" style="background:${escapeHtml(r.color)}"></span>
+              <span class="row-name">${escapeHtml(r.name)}</span>
+              ${tagHtml}
+            </div>
+            <div class="gauges${wins.length === 1 ? " single" : ""}">${gaugesHtml}</div>
           </div>
         `;
       }).join("");
 
-      document.getElementById("cards").innerHTML = html;
+      document.getElementById("cards").innerHTML = `<div class="quota-board">${rowsHtml}</div>`;
       updateStatusDot();
       syncHeight();
     }
@@ -764,6 +1059,7 @@
     }
 
     function showSettings() {
+      if (isCollapsed) applyCollapsed(false, true);
       document.getElementById("cards").style.display = "none";
       document.getElementById("settings-panel").classList.add("open");
       document.getElementById("settings-error").textContent = "";
@@ -771,13 +1067,13 @@
         input.checked = currentSettings.providers.includes(input.value);
       });
       document.getElementById("refresh-interval").value = String(currentSettings.refresh_minutes);
-      syncHeight();
+      syncHeight(true);
     }
 
     function hideSettings() {
       document.getElementById("settings-panel").classList.remove("open");
       document.getElementById("cards").style.display = "flex";
-      syncHeight();
+      syncHeight(true);
     }
 
     async function saveSettings() {
@@ -811,9 +1107,11 @@
       }
     }
 
-    function bindDrag() {
-      const dragArea = document.getElementById("drag-area");
+    function attachDrag(el) {
+      let pointerDown = false;
       let dragging = false;
+      let startX = 0;
+      let startY = 0;
       let moveInFlight = false;
       let movePending = false;
       let rafId = null;
@@ -837,39 +1135,61 @@
           });
       }
 
-      dragArea.addEventListener("pointerdown", e => {
+      el.addEventListener("pointerdown", e => {
         if (e.button !== 0) return;
-        dragging = true;
-        dragArea.classList.add("dragging");
-        try { dragArea.setPointerCapture(e.pointerId); } catch (_) {}
-        fetch("/api/drag/start", { method: "POST" }).catch(() => {});
+        pointerDown = true;
+        dragging = false;
+        startX = e.clientX;
+        startY = e.clientY;
+        try { el.setPointerCapture(e.pointerId); } catch (_) {}
       });
 
-      dragArea.addEventListener("pointermove", () => {
-        if (!dragging) return;
+      el.addEventListener("pointermove", e => {
+        if (!pointerDown) return;
+        if (!dragging) {
+          if (Math.hypot(e.clientX - startX, e.clientY - startY) < 3) return;
+          dragging = true;
+          el.classList.add("dragging");
+          fetch("/api/drag/start", { method: "POST" }).catch(() => {});
+        }
         if (rafId === null) {
           rafId = requestAnimationFrame(flushMove);
         }
       });
 
       function endDrag(e) {
-        if (!dragging) return;
+        if (!pointerDown) return;
+        pointerDown = false;
+        const wasDragging = dragging;
         dragging = false;
         movePending = false;
         if (rafId !== null) {
           cancelAnimationFrame(rafId);
           rafId = null;
         }
-        dragArea.classList.remove("dragging");
-        try { dragArea.releasePointerCapture(e.pointerId); } catch (_) {}
-        fetch("/api/drag/end", { method: "POST" }).catch(() => {});
+        el.classList.remove("dragging");
+        try { el.releasePointerCapture(e.pointerId); } catch (_) {}
+        if (wasDragging) {
+          fetch("/api/drag/end", { method: "POST" }).catch(() => {});
+        }
       }
 
-      dragArea.addEventListener("pointerup", endDrag);
-      dragArea.addEventListener("pointercancel", endDrag);
+      el.addEventListener("pointerup", endDrag);
+      el.addEventListener("pointercancel", endDrag);
+
+      el.addEventListener("dblclick", () => {
+        applyCollapsed(!isCollapsed, true);
+      });
+    }
+
+    function bindDrag() {
+      attachDrag(document.getElementById("drag-area"));
+      attachDrag(document.getElementById("mini-drag"));
     }
 
     function bindButtons() {
+      document.getElementById("btn-collapse").addEventListener("click", () => applyCollapsed(true, true));
+      document.getElementById("btn-expand").addEventListener("click", () => applyCollapsed(false, true));
       document.getElementById("btn-refresh").addEventListener("click", doRefresh);
       document.getElementById("btn-settings").addEventListener("click", showSettings);
       document.getElementById("btn-settings-close").addEventListener("click", hideSettings);
@@ -911,6 +1231,7 @@
         currentSettings = initPayload?.settings || currentSettings;
         applyTheme(st.theme || "dark");
         applyPin(st.on_top !== false);
+        applyCollapsed(Boolean(st.collapsed), false);
         if (initPayload?.cache) {
           renderData(initPayload.cache);
         }

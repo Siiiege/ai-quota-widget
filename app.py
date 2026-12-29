@@ -32,8 +32,8 @@ UI_PATH = RESOURCE_DIR / "ui" / "index.html"
 LOG_PATH = APP_DIR / "widget.log"
 
 WINDOW_TITLE = "AI 额度"
-WINDOW_WIDTH = 344
-WINDOW_HEIGHT = 480
+WINDOW_WIDTH = 316
+WINDOW_HEIGHT = 220
 
 DEFAULT_STATE: dict[str, Any] = {
     "x": None,
@@ -41,6 +41,7 @@ DEFAULT_STATE: dict[str, Any] = {
     "on_top": True,
     "theme": "dark",
     "refresh_minutes": 5,
+    "collapsed": False,
 }
 
 MUTEX_NAME = "Global\\AIQuotaWidget_SingleInstance_v1"
@@ -321,7 +322,7 @@ class AppContext:
             return
         scale = get_window_scale(self.hwnd)
         phys_w = int(round(WINDOW_WIDTH * scale))
-        phys_h = int(round(max(180, min(720, int(logical_height))) * scale))
+        phys_h = int(round(max(34, min(720, int(logical_height))) * scale))
         user32.SetWindowPos(
             self.hwnd,
             None,
@@ -608,6 +609,21 @@ def make_handler(ctx: AppContext):
                 self._send_json(200, {"on_top": new_val})
                 return
 
+            if path == "/api/collapse":
+                try:
+                    payload = json.loads(body_bytes.decode("utf-8")) if body_bytes else {}
+                except Exception:
+                    payload = {}
+                with ctx.state_lock:
+                    if isinstance(payload, dict) and isinstance(payload.get("collapsed"), bool):
+                        new_val = payload["collapsed"]
+                    else:
+                        new_val = not bool(ctx.state.get("collapsed", False))
+                    ctx.state["collapsed"] = new_val
+                    save_json(STATE_PATH, ctx.state)
+                self._send_json(200, {"collapsed": new_val})
+                return
+
             if path == "/api/theme":
                 with ctx.state_lock:
                     cur = ctx.state.get("theme", "dark")
@@ -688,6 +704,7 @@ def main() -> None:
         url=f"http://127.0.0.1:{port}/",
         width=WINDOW_WIDTH,
         height=WINDOW_HEIGHT,
+        min_size=(260, 32),
         frameless=True,
         easy_drag=False,
         resizable=False,
