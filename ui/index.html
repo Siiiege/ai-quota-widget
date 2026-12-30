@@ -149,8 +149,8 @@
       min-width: 0;
       display: grid;
       grid-template-rows: repeat(2, 18px);
-      grid-template-columns: 18px 29px 29px;
-      column-gap: 3px;
+      grid-template-columns: 18px 29px 34px;
+      column-gap: 2px;
       align-items: center;
       justify-content: center;
       text-align: right;
@@ -179,7 +179,7 @@
     }
 
     .mini-tile-head .service-icon { width: 18px; height: 18px; padding: 1px; }
-    .mini-chips.few .mini-tile { grid-template-columns: minmax(0, auto) 30px 31px; column-gap: 3px; }
+    .mini-chips.few .mini-tile { grid-template-columns: minmax(0, auto) 30px 34px; column-gap: 3px; }
 
     .mini-chips.few .mini-tile-head::after {
       content: attr(data-name);
@@ -233,7 +233,7 @@
       white-space: nowrap;
     }
 
-    .mini-tile .reset-time { font-size: 10px; text-align: left; padding-left: 1px; }
+    .mini-tile .reset-time { font-size: 10px; text-align: left; letter-spacing: -.25px; }
     .mini-tile .mini-val small { font-size: 9px; }
 
     .mini-val {
@@ -724,7 +724,7 @@
       if (hours >= 24) return `${Math.floor(hours / 24)}d${hours % 24}h`;
       if (!hours) return `${minutes}m`;
       const mm = String(minutes % 60).padStart(2, "0");
-      return compact ? `${hours}:${mm}` : `${hours}h ${mm}m`;
+      return compact ? `${hours}h${mm}m` : `${hours}h ${mm}m`;
     }
 
     function formatResetClock(resetAt) {
